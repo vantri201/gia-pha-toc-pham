@@ -494,7 +494,7 @@ export function useGenealogyStore() {
 
   // Supabase Initial Fetch + Real-time Subscriptions
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase || role === 'guest') return;
+    if (!isSupabaseConfigured || !supabase) return;
 
     let cancelled = false;
     let upgradeChannel: ReturnType<typeof supabase.channel> | null = null;
@@ -693,7 +693,7 @@ export function useGenealogyStore() {
       sb.removeChannel(channel);
       if (upgradeChannel) sb.removeChannel(upgradeChannel);
     };
-  }, [bundledMembers, role, showToast]);
+  }, [bundledMembers, showToast]);
 
   const pushUndo = useCallback((label: string, snapshot: Member[]) => {
     setUndoStack((prev) => [
