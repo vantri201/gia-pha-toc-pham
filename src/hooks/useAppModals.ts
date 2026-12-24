@@ -22,6 +22,7 @@ export function useAppModals() {
     open: boolean;
     member: Member | null;
     mode: 'edit' | 'add_child' | 'add_spouse';
+    husbandOnly?: boolean;
     fromConfirmation?: boolean;
     senderName?: string;
     senderRelation?: string;
@@ -31,6 +32,7 @@ export function useAppModals() {
     open: boolean;
     member: Member | null;
     isNew: boolean;
+    husbandOnly?: boolean;
   }>({ open: false, member: null, isNew: false });
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
   const [pwaModalOpen, setPwaModalOpen] = useState(false);
