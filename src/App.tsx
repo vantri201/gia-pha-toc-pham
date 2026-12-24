@@ -1355,11 +1355,11 @@ export function App() {
         onClose={() => setSelectedMemberId(null)}
         onNavigateToMember={(m) => jumpAndFocusMember(m, true)}
         onFocusSubtree={(id) => setFocusedRootId(id)}
-        onOpenProposalModal={(member, mode = 'edit') =>
-          setProposalState({ open: true, member, mode })
+        onOpenProposalModal={(member, mode = 'edit', husbandOnly) =>
+          setProposalState({ open: true, member, mode, husbandOnly })
         }
-        onOpenDirectAdminEdit={(member) =>
-          setDirectEditState({ open: true, member, isNew: false })
+        onOpenDirectAdminEdit={(member, husbandOnly) =>
+          setDirectEditState({ open: true, member, isNew: false, husbandOnly })
         }
         onOpenKinshipFromMember={(member) => {
           setKinshipInitialMember(member);
@@ -1454,6 +1454,8 @@ export function App() {
         open={proposalState.open}
         targetMember={proposalState.member}
         initialMode={proposalState.mode}
+        editOnly={proposalState.husbandOnly}
+        husbandOnly={proposalState.husbandOnly}
         allMembers={store.members}
         pendingRequests={store.pendingOnly}
         role={store.role}
@@ -1530,6 +1532,7 @@ export function App() {
             member={directEditState.member}
             allMembers={store.members}
             isNew={directEditState.isNew}
+            husbandOnly={directEditState.husbandOnly}
             editorName={store.editorName}
             onEditorNameChange={store.setEditorName}
             onSave={(updated, label, ctx) =>
