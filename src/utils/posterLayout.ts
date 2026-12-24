@@ -1,3 +1,4 @@
+import { husbandCardText } from './husbandProfile';
 // Lệnh CL 011 — xếp phả đồ khổ 120×240 theo cành (contour), đơn vị mm.
 // Hàm thuần: không DOM/canvas. renderPosterCanvas chỉ vẽ theo kết quả này.
 // Lần 2 (nhận xét CL 13/12): bề ngang đo bằng xếp thật contour từng đời,
@@ -207,9 +208,11 @@ export function posterLifeText(m: Member, deDo = false): string {
   return p.length === 2 ? `${p[0]} ${p[1]}` : (p[0] ?? '');
 }
 const isMartyr = (m: Member) => /LIỆT\s*S[ỸĨ]/i.test(String(m.ghi_chu || '').normalize('NFC').toUpperCase());
-/** Dòng nhà chồng của con gái ("Lấy chồng bên nhà ông …"), lấy nguyên văn. */
-const husbandNote = (m: Member) =>
-  m.vai_tro === 'con_gai' ? String(m.thong_tin_chong || '').trim() : '';
+function husbandNote(m: Member): string {
+  if (m.vai_tro !== 'con_gai') return '';
+  const { name, life } = husbandCardText(m.thong_tin_chong?.trim() ?? '');
+  return [name, life].filter(Boolean).join(' · ');
+}
 
 export interface PosterTextLine {
   text: string;
