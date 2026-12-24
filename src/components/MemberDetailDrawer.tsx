@@ -813,20 +813,6 @@ export function MemberDetailDrawer({
                 <UserPlus className="w-3.5 h-3.5" /> Thêm con
               </button>
             )}
-            {role !== 'guest' && showsHusbandInfo(member) && (
-              <button
-                type="button"
-                className="px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-sm font-bold flex items-center gap-1 cursor-pointer"
-                onClick={() =>
-                  role === 'admin'
-                    ? onOpenDirectAdminEdit(member)
-                    : onOpenProposalModal(member, 'edit')
-                }
-              >
-                <HeartHandshake className="w-3.5 h-3.5" />
-                {member.thong_tin_chong?.trim() ? 'Sửa thông tin chồng' : 'Thêm chồng'}
-              </button>
-            )}
             {member.vai_tro === 'xuat_dinh' && (
               <button
                 type="button"
