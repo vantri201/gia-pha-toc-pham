@@ -1,5 +1,7 @@
 # Gia Phả Dòng Tộc — bản chia sẻ miễn phí
 
+**Website** [gia-pha-toc-pham](https://gia-pha-toc-pham.vercel.app)
+
 Ứng dụng web quản lý và tra cứu gia phả dạng cây cho một dòng họ: xem cây
 theo đời, tìm người không dấu, tra xưng hô, đề xuất sửa thông tin có phê
 duyệt, nhật ký sửa kể cả Admin, kiểm tra dữ liệu tự động, xác nhận thông
@@ -318,33 +320,7 @@ lỗi (nút tải về máy vẫn dùng được).
 
 PolyForm Noncommercial License 1.0.0 — xem file `LICENSE`. Miễn phí cho
 mục đích phi thương mại (dòng họ, gia đình, cộng đồng); không dùng để
-kinh doanh, bán lại hay thu phí dịch vụ trên bản này. Đây là bản chia sẻ
-miễn phí, không phải giấy phép nguồn mở chuẩn OSI.
-
-Bản quyền © 2026 NGUYỄN VĂN HÁN - GIA TỘC HỌ NGUYỄN - Ô CÁCH
-
-## Ủng hộ dự án
-
-App này miễn phí và sẽ luôn miễn phí cho mọi dòng họ. Tác giả là một người đi làm bình thường, dành nhiều tối và cuối tuần để làm ra nó, tác giả chỉ mong con cháu đời sau giữ được cội nguồn.
-
-Tác giả biết ai cũng có lúc khó khăn, chính tác giả cũng vậy. Nhưng tác giả tin cho đi rồi sẽ nhận lại, và gia phả là thứ dòng họ nào cũng nên có.
-
-Nếu app giúp dòng họ anh chị đỡ được công sức, anh chị có thể mời tác giả một ly cà phê. Khoản nào, dù nhỏ, cũng là động lực để tác giả tiếp tục sửa lỗi, thêm tính năng và hỗ trợ các dòng họ khác.
-
-<img src="docs/qr-ung-ho.jpg" alt="Mã QR ủng hộ dự án" width="240">
-
-Vietcombank – 9973987261 – NGUYEN VAN HAN
-
-Không ủng hộ cũng không sao cả. Anh chị dùng app, giới thiệu cho dòng họ khác và báo lỗi giúp tác giả, như vậy là quý lắm rồi. Tác giả xin cảm ơn anh chị.
-
-## Hướng dẫn cài đặt giúp – gói 699k
-
-Không rành công nghệ mà muốn có người hướng dẫn cài đặt giúp và hướng dẫn
-trưởng họ sử dụng? Gói hướng dẫn cài đặt giúp: 699.000đ (chỉ gồm cài đặt;
-nhập liệu phả giấy tính riêng theo số người). Đăng ký tại form [Đăng ký cài đặt Gia phả dòng họ](https://forms.gle/jDpmctYAKMNSrrJ28).
-
-Nếu thấy hữu ích, hãy bấm Star cho repo.
-
+kinh doanh, bán lại hay thu phí dịch vụ trên bản này.
 
 ## Đánh đổi mật khẩu chung
 
