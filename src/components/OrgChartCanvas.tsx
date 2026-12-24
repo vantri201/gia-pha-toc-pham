@@ -30,6 +30,7 @@ import {
   AVATAR_WIFE_PX,
   buildOrgTreeLayout,
   CARD_WIDTH,
+  daughterHusbandInfo,
   expandAncestorsOf,
   fitNameFontSize,
   XAC_NHAN_BADGE_PX,
@@ -37,6 +38,7 @@ import {
   PositionedCard,
   ROOT_DRAGON_H,
   ROOT_SCALE,
+  WIFE_ROW_H,
   wifeRowHeight,
 } from '../utils/treeLayout';
 import { duongToIds, duongToLines, DuongToLine } from '../utils/duongTo';
@@ -1125,6 +1127,7 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
     onQuickFixDoi,
   }) => {
     const { member } = card;
+    const husbandInfo = daughterHusbandInfo(member);
     // Con dâu chưa rõ chồng: vẫn ô gia đình kiểu con trai — khung/thanh đỏ,
     // dòng trên đỏ "- CHƯA RÕ CHỒNG" (không phải người thật, không bấm được),
     // con dâu chữ đen ở dưới như dòng vợ.
@@ -1398,6 +1401,19 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
               </div>
             </div>
           </div>
+          )}
+
+          {husbandInfo && (
+            <div
+              className="flex shrink-0 items-center border-t border-stone-300 px-1"
+              style={{ minHeight: WIFE_ROW_H }}
+              title={husbandInfo}
+            >
+              <span className="sr-only">Chồng: </span>
+              <span className="line-clamp-2 min-w-0 break-words font-display text-[11px] font-bold leading-[16px] text-stone-900">
+                {husbandInfo}
+              </span>
+            </div>
           )}
 
           {/* Con gái thứ hai gộp chung ô (Vr3): dòng xanh bấm mở chi tiết riêng */}
