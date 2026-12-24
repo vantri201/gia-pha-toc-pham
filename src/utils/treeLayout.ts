@@ -1,5 +1,5 @@
-import { Member, showsHusbandInfo } from '../types/genealogy';
-import { compareSiblings, computeEldestSonIds, getPersonSymbols, isStandaloneDaughterInLaw } from './genealogyRules';
+import { Member } from '../types/genealogy';
+import { computeEldestSonIds, getPersonSymbols, isStandaloneDaughterInLaw, siblingComparator } from './genealogyRules';
 
 export const CARD_WIDTH = 204;
 // Family card height is computed per card (see familyCardHeight): the header bar,
@@ -27,10 +27,6 @@ export const CARD_BOTTOM_PAD_H = 6;
 // chiều cao ô tính lại theo ảnh để tên vẫn hiện đầy đủ, không tràn khung.
 export const AVATAR_PRIMARY_PX = 30; // ảnh người chính (chồng/con gái)
 export const AVATAR_WIFE_PX = 24; // ảnh vợ trong ô gia đình
-
-export function daughterHusbandInfo(member: Member): string {
-  return showsHusbandInfo(member) ? member.thong_tin_chong?.trim() || '' : '';
-}
 
 /** Bề rộng dấu tích "Đã xác nhận" cạnh tên (w-3.5 = 14px + khoảng cách 4px). */
 export const XAC_NHAN_BADGE_PX = 18;
@@ -146,7 +142,6 @@ export function familyCardHeight(
     CARD_HEADER_H +
     husbandBlock +
     wivesBlock +
-    (daughterHusbandInfo(primary) ? WIFE_ROW_H : 0) +
     (editableMode ? EDIT_ROW_H : 0) +
     CARD_BOTTOM_PAD_H
   );
@@ -154,8 +149,8 @@ export function familyCardHeight(
 /**
  * Gộp tối đa 3 con gái vào 1 ô (chốt 13/12): chị em
  * gái LIÊN TIẾP cùng bố, không có con nối theo mình thì gộp thành 1 ô tối
- * đa 3 dòng. Người có con nối riêng hoặc có thông tin chồng giữ ô riêng.
- * Trả danh sách nhóm con theo thu_tu.
+ * đa 3 dòng (có thông tin chồng vẫn gộp, xem chi tiết; chỉ người có con
+ * nối riêng mới giữ ô riêng). Trả danh sách nhóm con theo thu_tu.
  */
 /**
  * Lệnh 026: thứ tự trái → phải của các ô chính đúng như trên cây.
@@ -195,7 +190,7 @@ export function groupChildrenForMerge(
   hasChildren: (id: string) => boolean,
 ): Member[][] {
   const eligible = (m: Member) =>
-    m.vai_tro === 'con_gai' && !hasChildren(m.id) && !daughterHusbandInfo(m);
+    m.vai_tro === 'con_gai' && !hasChildren(m.id);
   const groups: Member[][] = [];
   for (let i = 0; i < kids.length; i++) {
     if (eligible(kids[i])) {
@@ -370,9 +365,11 @@ export function buildOrgTreeLayout(
     }
   }
 
-  // Sort children by thu_tu ascending (left -> right: oldest child on left, youngest on right)
+  // Anh chị em trái -> phải: gom theo mẹ (con vợ cả trái, con vợ hai phải,
+  // chưa rõ mẹ cuối), trong mẹ theo thu_tu/tuổi; con dâu chưa rõ chồng cuối.
+  const bySiblingOrder = siblingComparator(members);
   for (const list of childrenByFather.values()) {
-    list.sort(compareSiblings); // con dâu chưa rõ chồng xếp cuối anh chị em
+    list.sort(bySiblingOrder);
   }
   roots.sort((a, b) => a.thu_tu - b.thu_tu || a.id.localeCompare(b.id));
 
@@ -398,7 +395,7 @@ export function buildOrgTreeLayout(
     pool.sort((a, b) => {
       const oa = treeOrder.get(a.id) ?? Number.MAX_SAFE_INTEGER;
       const ob = treeOrder.get(b.id) ?? Number.MAX_SAFE_INTEGER;
-      return oa - ob || compareSiblings(a, b);
+      return oa - ob || bySiblingOrder(a, b);
     });
     activeRoots = pool;
   } else
