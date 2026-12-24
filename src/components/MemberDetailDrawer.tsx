@@ -422,20 +422,6 @@ export function MemberDetailDrawer({
               {showsHusbandInfo(member) && (
                 <InfoItem label="Thông tin nhà chồng" value={member.thong_tin_chong || '—'} />
               )}
-              {role !== 'guest' && showsHusbandInfo(member) && (
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 rounded-xl border border-stone-300 bg-white px-2.5 py-1.5 text-sm font-bold hover:bg-stone-50"
-                  onClick={() =>
-                    role === 'admin'
-                      ? onOpenDirectAdminEdit(member)
-                      : onOpenProposalModal(member, 'edit')
-                  }
-                >
-                  <HeartHandshake className="w-3.5 h-3.5" />
-                  {member.thong_tin_chong?.trim() ? 'Sửa thông tin chồng' : 'Thêm chồng'}
-                </button>
-              )}
               <InfoItem label="Ghi chú" value={member.ghi_chu || '—'} />
             </div>
           </section>
@@ -825,6 +811,20 @@ export function MemberDetailDrawer({
                 onClick={() => onOpenProposalModal(member, 'add_child')}
               >
                 <UserPlus className="w-3.5 h-3.5" /> Thêm con
+              </button>
+            )}
+            {role !== 'guest' && showsHusbandInfo(member) && (
+              <button
+                type="button"
+                className="px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-sm font-bold flex items-center gap-1 cursor-pointer"
+                onClick={() =>
+                  role === 'admin'
+                    ? onOpenDirectAdminEdit(member)
+                    : onOpenProposalModal(member, 'edit')
+                }
+              >
+                <HeartHandshake className="w-3.5 h-3.5" />
+                {member.thong_tin_chong?.trim() ? 'Sửa thông tin chồng' : 'Thêm chồng'}
               </button>
             )}
             {member.vai_tro === 'xuat_dinh' && (
