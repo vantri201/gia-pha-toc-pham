@@ -23,38 +23,42 @@ import {
   HelpCircle,
   UserPlus,
 } from 'lucide-react';
-import { AdminBranchEditorTab } from './components/AdminBranchEditorTab';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { AdminDirectEditModal } from './components/AdminDirectEditModal';
+import { AdminBranchEditorTab } from './components/admin/AdminBranchEditorTab';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { AdminDirectEditModal } from './components/admin/AdminDirectEditModal';
 import { anhChoXoa } from './utils/moPhan';
-import { ApprovalQueueModal } from './components/ApprovalQueueModal';
+import { ApprovalQueueModal } from './components/admin/ApprovalQueueModal';
 import {
   AdminBackupModal,
   LoginModal,
   PwaInstallModal,
-} from './components/AuthAndBackupModal';
-import { KinshipModal } from './components/KinshipModal';
-import { LunarCalendarModal } from './components/LunarCalendarModal';
-import { MemberDetailDrawer } from './components/MemberDetailDrawer';
-import { ChangeHistoryModal, formatChangeTime } from './components/ChangeHistory';
+} from './components/modals/AuthAndBackupModal';
+import { KinshipModal } from './components/modals/KinshipModal';
+import { LunarCalendarModal } from './components/modals/LunarCalendarModal';
+import { MemberDetailDrawer } from './components/common/MemberDetailDrawer';
+import { ChangeHistoryModal, formatChangeTime } from './components/admin/ChangeHistory';
 // Lệnh 032: giữ bảng "Tiến độ xác nhận" của bản họ Nguyễn Ô Cách (anh Hán chọn giữ).
-import { ConfirmationProgressModal } from './components/ConfirmationProgressModal';
-import { OrgChartCanvas } from './components/OrgChartCanvas';
-import { PrintModal } from './components/PrintModal';
-import { ProposalModal } from './components/ProposalModal';
-import { GuideModal, guideSeen, markGuideSeen } from './components/HuongDan';
-import { StatisticsModal } from './components/StatisticsModal';
-import { ConfirmationPage } from './components/ConfirmationPage';
-import { ConfirmationListModal } from './components/ConfirmationListModal';
-import type { FinalExportReason } from './components/FinalExportSection';
-import { SymbolLegend } from './components/SymbolBadges';
-import { TreeControlActions, TreeDisplayControls } from './components/TreeDisplayControls';
+import { ConfirmationProgressModal } from './components/modals/ConfirmationProgressModal';
+import { OrgChartCanvas } from './components/tree/OrgChartCanvas';
+import { PrintModal } from './components/print/PrintModal';
+import { ProposalModal } from './components/modals/ProposalModal';
+import { GuideModal, guideSeen, markGuideSeen } from './components/modals/Guide';
+import { StatisticsModal } from './components/modals/StatisticsModal';
+import { ConfirmationPage } from './components/common/ConfirmationPage';
+import { ConfirmationListModal } from './components/modals/ConfirmationListModal';
+import type { FinalExportReason } from './components/print/FinalExportSection';
+import { SymbolLegend } from './components/tree/SymbolBadges';
+import { TreeControlActions, TreeDisplayControls } from './components/tree/TreeDisplayControls';
 import { useGenealogyStore } from './hooks/useGenealogyStore';
+import { useAppModals } from './hooks/useAppModals';
 import { CsvColumnKey, Member, MemberChange } from './types/genealogy';
 import { detectDataWarnings, hasOcrWarningText, rankMemberSearch } from './utils/genealogyRules';
-import { UpdateGuide } from './components/UpdateGuide';
+import { UpdateGuide } from './components/modals/UpdateGuide';
+import { ManChaoDaoHieu, danhDauDaXemChao, useCauDaoHieu } from './components/common/ManChaoDaoHieu';
 import { motherConfirmNote } from './utils/motherProposal';
+import { encodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE, wivesOfHusband } from './utils/wifeOrder';
 import { daysLeftLabel, upcomingAnniversaries } from './utils/lunar';
+import { isPrintVisible, membersForTree } from './utils/printVisibility';
 
 export function App() {
   const store = useGenealogyStore();
@@ -120,57 +124,17 @@ export function App() {
     null
   );
 
-  // Modals state
-  const [loginModalOpen, setLoginModalOpen] = useState(false);
-  const [backupModalOpen, setBackupModalOpen] = useState(false);
-  const [confirmationProgressOpen, setConfirmationProgressOpen] = useState(false);
-  const [lunarModalOpen, setLunarModalOpen] = useState(false);
-  const [statsModalOpen, setStatsModalOpen] = useState(false);
-  const [printModalOpen, setPrintModalOpen] = useState(false);
-  const [kinshipModalOpen, setKinshipModalOpen] = useState(false);
-  const [kinshipInitialMember, setKinshipInitialMember] = useState<Member | null>(null);
-  const [approvalModalOpen, setApprovalModalOpen] = useState(false);
-  const [approvalInitialTab, setApprovalInitialTab] = useState<'PENDING' | 'PASSWORDS'>('PENDING');
-  // Lệnh 016: danh sách "Xác nhận: X / tổng" cho mọi người đã đăng nhập.
-  const [confirmationListOpen, setConfirmationListOpen] = useState(false);
-  // Mục 4: link theo chi /xac-nhan/<id> (SPA, cấu hình triển khai đã rewrite mọi
-  // đường dẫn về index.html) — vẫn qua cổng mật khẩu Thành viên ở dưới.
-  const confirmationRootId = useMemo(() => {
-    const match = window.location.pathname.match(/^\/xac-nhan\/([^/]+)\/?$/);
-    return match ? decodeURIComponent(match[1]) : null;
-  }, []);
-  const [changeHistoryModalOpen, setChangeHistoryModalOpen] = useState(false);
-  const [proposalState, setProposalState] = useState<{
-    open: boolean;
-    member: Member | null;
-    mode: 'edit' | 'add_child' | 'add_spouse';
-    /** Gửi từ trang xác nhận theo chi: type='xac_nhan', ẩn SĐT/địa chỉ. */
-    fromConfirmation?: boolean;
-    senderName?: string;
-    senderRelation?: string;
-    /** Nút "Thêm người" trên màn chính: mở thẳng bước chọn cách thêm. */
-    startWithAdd?: boolean;
-  }>({
-    open: false,
-    member: null,
-    mode: 'edit',
-  });
-  const [directEditState, setDirectEditState] = useState<{
-    open: boolean;
-    member: Member | null;
-    isNew: boolean;
-  }>({
-    open: false,
-    member: null,
-    isNew: false,
-  });
-
-  // PWA beforeinstallprompt capture
-  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
-  const [pwaModalOpen, setPwaModalOpen] = useState(false);
-  // Lệnh 013 (5.8): hướng dẫn 4 bước, tự hiện lần đầu Thành viên vào app trên máy này.
-  const [guideOpen, setGuideOpen] = useState(false);
-
+  const {
+    loginModalOpen, setLoginModalOpen, backupModalOpen, setBackupModalOpen,
+    confirmationProgressOpen, setConfirmationProgressOpen, lunarModalOpen, setLunarModalOpen,
+    statsModalOpen, setStatsModalOpen, printModalOpen, setPrintModalOpen,
+    kinshipModalOpen, setKinshipModalOpen, kinshipInitialMember, setKinshipInitialMember,
+    approvalModalOpen, setApprovalModalOpen, approvalInitialTab, setApprovalInitialTab,
+    confirmationListOpen, setConfirmationListOpen, confirmationRootId,
+    changeHistoryModalOpen, setChangeHistoryModalOpen, proposalState, setProposalState,
+    directEditState, setDirectEditState, deferredInstallPrompt, setDeferredInstallPrompt,
+    pwaModalOpen, setPwaModalOpen, guideOpen, setGuideOpen,
+  } = useAppModals();
   useEffect(() => {
     const handler = (e: Event) => {
       e.preventDefault();
@@ -197,6 +161,15 @@ export function App() {
   );
 
   // Real-time warnings
+  // Bỏ tích hiển thị: ẩn cả cây online + file in. Thống kê, xác nhận và
+  // số trên đầu trang CHỈ tính người hiển thị, khớp số người trên phả đồ;
+  // tìm kiếm/danh sách ẩn vẫn dùng store.members.
+  const treeMembers = useMemo(() => membersForTree(store.members), [store.members]);
+  const visibleMembers = useMemo(() => store.members.filter(isPrintVisible), [store.members]);
+  const visibleConfirmed = useMemo(
+    () => visibleMembers.filter((m) => m.xac_nhan === 'da_xac_nhan').length,
+    [visibleMembers],
+  );
   const warnings = useMemo(() => detectDataWarnings(store.members), [store.members]);
   const warningMemberIds = useMemo(() => new Set(warnings.map((w) => w.memberId)), [warnings]);
 
@@ -402,11 +375,15 @@ export function App() {
                         : 'bg-sky-100 text-sky-800'
                   }`}
                 >
-                  {m.vai_tro === 'xuat_dinh'
-                    ? 'Suất đinh'
-                    : m.vai_tro === 'vo_dau'
-                      ? 'Vợ/Dâu'
-                      : 'Con gái'}
+                  {m.vai_tro === 'xuat_dinh' && m.doi === 1
+                    ? 'Cụ Tổ'
+                    : m.vai_tro === 'vo_dau' && m.doi === 1 && m.id_chong
+                      ? 'Vợ Cụ Tổ'
+                      : m.vai_tro === 'xuat_dinh'
+                        ? 'Suất đinh'
+                        : m.vai_tro === 'vo_dau'
+                          ? 'Vợ/Dâu'
+                          : 'Con gái'}
                 </span>
               </button>
             ))
@@ -417,22 +394,23 @@ export function App() {
   );
 
   const generationsList = useMemo(() => {
-    const set = new Set(store.members.map((m) => m.doi));
+    const set = new Set(visibleMembers.map((m) => m.doi));
     return Array.from(set).sort((a, b) => a - b);
-  }, [store.members]);
+  }, [visibleMembers]);
 
   // Summary counts shown in the header
+  const cauDaoHieu = useCauDaoHieu();
   const summaryCounts = useMemo(() => {
     let alive = 0;
     let deceased = 0;
     let martyrs = 0;
-    for (const m of store.members) {
+    for (const m of visibleMembers) {
       if (m.trang_thai === 'da_mat') deceased += 1;
       else alive += 1;
       if ((m.ghi_chu || '').includes('LIỆT SỸ')) martyrs += 1;
     }
     return { alive, deceased, martyrs };
-  }, [store.members]);
+  }, [visibleMembers]);
 
   // Mục 4 xuất bản cuối (PNG/CSV): ghi lý do vào nhật ký + bảng exports.
   const logFinalExport = async (reasons: FinalExportReason[], fileName: string) => {
@@ -456,7 +434,7 @@ export function App() {
   // client-side by the store (serverless auth is a later step).
   if (store.role === 'guest') {
     return (
-      <div className="h-dvh w-screen flex flex-col items-center justify-center overflow-hidden bg-[#f7ead0] text-stone-900 px-4">
+      <div className="h-dvh w-screen flex flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_top,#fff3d6_0%,#f7ead0_55%,#ecd9ae_100%)] text-stone-900 px-4">
         <div className="relative w-full max-w-xl">
           <img
             src="/images/ui-title-banner.png"
@@ -464,23 +442,27 @@ export function App() {
             className="w-full h-auto rounded-xl shadow-lg border-2 border-amber-700/40"
           />
         </div>
-        <div className="mt-6 max-w-md w-full bg-white/85 backdrop-blur border border-amber-900/25 rounded-2xl shadow-xl p-6 text-center">
-          <h1 className="font-display font-bold text-xl text-red-900">
-            Gia phả dòng tộc
+        <div className="cover-do-vang-kim mt-6 max-w-md w-full rounded-3xl p-7 sm:p-8 text-center">
+          <h1 className="chu-vang-kim font-chieu-thu uppercase leading-none">
+            <span className="block text-[2rem] sm:text-4xl tracking-[0.06em]">GIA PHẢ DÒNG TỘC</span>
+            {store.settings.ten_ho?.trim() ? (
+              <span className="mt-1.5 block text-4xl sm:text-5xl tracking-[0.1em]">
+                HỌ {store.settings.ten_ho.trim().toLocaleUpperCase('vi-VN')}
+              </span>
+            ) : null}
           </h1>
-          <p className="mt-2 text-sm text-stone-600 leading-relaxed">
-            Phả đồ chỉ dành cho người trong họ. Vui lòng nhập mật khẩu Thành viên
-            hoặc Quản trị để xem thông tin gia phả và chỉnh sửa.
+          <p className="font-thu-phap mt-4 text-[2rem] sm:text-4xl font-bold leading-snug text-black [text-shadow:0_1px_0_rgba(255,220,140,0.45)]">
+            “{cauDaoHieu}”
           </p>
           <button
             type="button"
-            onClick={() => setLoginModalOpen(true)}
-            className="mt-4 w-full py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow cursor-pointer transition"
+            onClick={() => { danhDauDaXemChao(); setLoginModalOpen(true); }}
+            className="nut-vao-gia-pha mt-7 w-full min-h-[52px] rounded-2xl px-6 py-3 cursor-pointer transition"
           >
-            Nhập mật khẩu để xem gia phả
+            <span className="chu-vang-kim text-lg font-extrabold tracking-wide">Vào xem gia phả</span>
           </button>
-          <p className="mt-3 text-[11px] text-stone-500">
-            Mật khẩu do trưởng họ giữ. Đăng xuất sẽ khóa lại phả đồ.
+          <p className="mt-4 text-xs sm:text-[13px] font-medium text-amber-100/95">
+            Đăng nhập bằng mật khẩu Thành Viên hoặc Admin
           </p>
         </div>
         <LoginModal
@@ -556,6 +538,7 @@ export function App() {
 
   return (
     <div className="h-dvh w-screen flex flex-col overflow-hidden bg-[#fdf8ef] text-stone-900">
+      <ManChaoDaoHieu cau={cauDaoHieu} tenHo={store.settings.ten_ho} />
       {/* Top Heritage Header */}
       <header
         className={`sticky top-0 bg-gradient-to-r from-red-950 via-red-900 to-red-950 text-amber-50 border-b-2 border-amber-500/60 px-3 sm:px-5 shadow-md shrink-0 z-30 ${
@@ -606,7 +589,7 @@ export function App() {
               </div>
               {!headerCollapsed && (
                 <p className="text-[11px] text-amber-200/80 truncate">
-                  Tổng {store.members.length} người • {generationsList.length} đời • Còn sống{' '}
+                  Tổng {visibleMembers.length} người • {generationsList.length} đời • Còn sống{' '}
                   {summaryCounts.alive} • Đã mất {summaryCounts.deceased} • Liệt sỹ{' '}
                   {summaryCounts.martyrs}
                 </p>
@@ -679,7 +662,7 @@ export function App() {
               title="Danh sách đã xác nhận / chưa xác nhận"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              Xác nhận: {store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length} / {store.members.length}
+              Xác nhận: {visibleConfirmed} / {visibleMembers.length}
             </button>
           )}
 
@@ -805,7 +788,7 @@ export function App() {
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>
-                Xác nhận: {store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length} / {store.members.length}
+                Xác nhận: {visibleConfirmed} / {visibleMembers.length}
               </span>
             </button>
 
@@ -886,10 +869,10 @@ export function App() {
                   type="button"
                   onClick={() => setBackupModalOpen(true)}
                   className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                  title="Độc quyền Admin: Xuất/Nhập CSV (26 cột UTF-8 BOM) & JSON"
+                  title="Xuất nhập file dữ liệu"
                 >
                   <Database className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline">CSV / JSON</span>
+                  <span className="hidden md:inline">Xuất nhập file dữ liệu</span>
                 </button>
               </>
             )}
@@ -1221,7 +1204,7 @@ export function App() {
       <ErrorBoundary resetKeys={[activeTab]} onReset={() => setActiveTab('ORG_CHART')}>
       {activeTab === 'ORG_CHART' ? (
         <OrgChartCanvas
-          members={store.members}
+          members={treeMembers}
           selectedMemberId={selectedMemberId}
           highlightedMemberId={highlightedMemberId}
           focusedRootId={focusedRootId}
@@ -1231,7 +1214,6 @@ export function App() {
           pendingTargetIds={pendingTargetIds}
           warningMemberIds={warningMemberIds}
           focusRequest={focusRequest}
-          avatarUrls={store.avatarUrls}
           hideLegendBar
           onRegisterTreeControls={registerTreeControls}
         />
@@ -1260,7 +1242,6 @@ export function App() {
             setDirectEditState({ open: true, member, isNew })
           }
           generateNextMemberId={store.generateNextMemberId}
-          avatarUrls={store.avatarUrls}
         />
       )}
       </ErrorBoundary>
@@ -1314,6 +1295,28 @@ export function App() {
           selectedMember ? store.gioSelectedIds.includes(selectedMember.id) : false
         }
         onToggleGioSelected={store.toggleGioSelected}
+        onReorderWife={async (wife, newOrder) => {
+          await store.adminUpdateMembers([{ ...wife, thu_tu: newOrder }], `Sắp xếp thứ tự vợ ${wife.ho_ten} thành vợ thứ ${newOrder}`);
+        }}
+        onProposeWifeOrder={async (husband, orderedWives, byName) => {
+          const current = wivesOfHusband(store.members, husband.id);
+          await store.submitPendingRequest({
+            targetId: husband.id,
+            baseVersion: husband.version || 1,
+            type: WIFE_ORDER_REQUEST_TYPE,
+            note: `Đề xuất thứ tự vợ của ${husband.ho_ten}: ${orderedWives.map((w, i) => `Vợ thứ ${i + 1}: ${w.ho_ten}`).join('; ')}`,
+            by: byName,
+            changes: {
+              [WIFE_ORDER_CHANGE_FIELD]: {
+                old: encodeWifeOrder(current.map((w) => w.id)),
+                new: encodeWifeOrder(orderedWives.map((w) => w.id)),
+              },
+            },
+          });
+        }}
+        onTogglePrintVisible={async (m, visible) => {
+          await store.adminUpdateMembers([{ ...m, hien_thi_in: visible }], `${visible ? 'Hiển thị' : 'Ẩn'} ${m.ho_ten} trên phả đồ và file in`);
+        }}
         fetchMemberChanges={store.fetchMemberChanges}
         onRestoreChange={async (member, change: MemberChange) => {
           // Khôi phục old_value qua đường sửa trực tiếp (ghi dòng nhật ký
@@ -1333,7 +1336,7 @@ export function App() {
             [field]:
               field === 'doi' || field === 'thu_tu'
                 ? Math.max(1, parseInt(raw, 10) || 1)
-                : field === 'chua_xac_minh'
+                : field === 'chua_xac_minh' || field === 'hien_thi_in'
                   ? raw === '1' || raw === 'true'
                   : raw,
           } as Member;
@@ -1352,11 +1355,11 @@ export function App() {
         onClose={() => setSelectedMemberId(null)}
         onNavigateToMember={(m) => jumpAndFocusMember(m, true)}
         onFocusSubtree={(id) => setFocusedRootId(id)}
-        onOpenProposalModal={(member, mode = 'edit') =>
-          setProposalState({ open: true, member, mode })
+        onOpenProposalModal={(member, mode = 'edit', husbandOnly) =>
+          setProposalState({ open: true, member, mode, husbandOnly })
         }
-        onOpenDirectAdminEdit={(member) =>
-          setDirectEditState({ open: true, member, isNew: false })
+        onOpenDirectAdminEdit={(member, husbandOnly) =>
+          setDirectEditState({ open: true, member, isNew: false, husbandOnly })
         }
         onOpenKinshipFromMember={(member) => {
           setKinshipInitialMember(member);
@@ -1389,12 +1392,15 @@ export function App() {
         open={printModalOpen}
         members={store.members}
         settings={store.settings}
-        avatarUrls={store.avatarUrls}
         onClose={() => setPrintModalOpen(false)}
         isAdmin={store.role === 'admin'}
         editorName={store.editorName}
         onEditorNameChange={store.setEditorName}
         onLogFinalExport={logFinalExport}
+        onOpenMember={(member) => {
+          setPrintModalOpen(false);
+          jumpAndFocusMember(member, true);
+        }}
       />
 
       <ConfirmationListModal
@@ -1415,7 +1421,7 @@ export function App() {
         }
       />
 
-      {/* Lệnh 037 + anh Hán 16/12: Tiến độ mở cho cả Thành viên, có Copy link chi;
+      {/* Lệnh 037 + anh Hán 16/12: Tiến độ mở cho cả Thành viên, xem danh sách từng chi;
           phần duyệt/chờ duyệt/tranh chấp chỉ hiện khi isAdmin. */}
       {(store.role === 'admin' || store.role === 'member') && (
         <ConfirmationProgressModal
@@ -1428,6 +1434,7 @@ export function App() {
           editorName={store.editorName}
           onEditorNameChange={store.setEditorName}
           onApproveConfirmation={store.adminApproveConfirmation}
+          onConfirmMember={(member, byName) => store.confirmMember(member, byName)}
           onOpenMember={(member) => {
             setConfirmationProgressOpen(false);
             jumpAndFocusMember(member, true);
@@ -1447,6 +1454,8 @@ export function App() {
         open={proposalState.open}
         targetMember={proposalState.member}
         initialMode={proposalState.mode}
+        editOnly={proposalState.husbandOnly}
+        husbandOnly={proposalState.husbandOnly}
         allMembers={store.members}
         pendingRequests={store.pendingOnly}
         role={store.role}
@@ -1523,6 +1532,7 @@ export function App() {
             member={directEditState.member}
             allMembers={store.members}
             isNew={directEditState.isNew}
+            husbandOnly={directEditState.husbandOnly}
             editorName={store.editorName}
             onEditorNameChange={store.setEditorName}
             onSave={(updated, label, ctx) =>

@@ -1,3 +1,4 @@
+import { husbandCardText } from './husbandProfile';
 // Lệnh CL 011 — xếp phả đồ khổ 120×240 theo cành (contour), đơn vị mm.
 // Hàm thuần: không DOM/canvas. renderPosterCanvas chỉ vẽ theo kết quả này.
 // Lần 2 (nhận xét CL 13/12): bề ngang đo bằng xếp thật contour từng đời,
@@ -5,6 +6,7 @@
 // khối dọc; khối nằm trong dải đời của nó nếu vừa, chỉ kéo xuống dải dưới
 // khi cao hơn dải, và contour của khối tính ở mọi đời mà nó chiếm.
 import type { Member } from '../types/genealogy';
+import { siblingComparator } from './genealogyRules';
 import { POSTER_FONTS, type PosterFontKey } from './posterFonts';
 
 export type { PosterFontKey };
@@ -206,9 +208,11 @@ export function posterLifeText(m: Member, deDo = false): string {
   return p.length === 2 ? `${p[0]} ${p[1]}` : (p[0] ?? '');
 }
 const isMartyr = (m: Member) => /LIỆT\s*S[ỸĨ]/i.test(String(m.ghi_chu || '').normalize('NFC').toUpperCase());
-/** Dòng nhà chồng của con gái ("Lấy chồng bên nhà ông …"), lấy nguyên văn. */
-const husbandNote = (m: Member) =>
-  m.vai_tro === 'con_gai' ? String(m.thong_tin_chong || '').trim() : '';
+function husbandNote(m: Member): string {
+  if (m.vai_tro !== 'con_gai') return '';
+  const { name, life } = husbandCardText(m.thong_tin_chong?.trim() ?? '');
+  return [name, life].filter(Boolean).join(' · ');
+}
 
 export interface PosterTextLine {
   text: string;
@@ -280,9 +284,10 @@ export function buildPosterTree(members: Member[]) {
       const a = childrenOf.get(m.id_bo) ?? []; a.push(m); childrenOf.set(m.id_bo, a);
     }
   }
-  // Anh chị em theo thu_tu; con dâu chưa rõ chồng xếp cuối (chuẩn 13/12).
-  for (const a of childrenOf.values())
-    a.sort((x, y) => Number(isStandaloneDau(x)) - Number(isStandaloneDau(y)) || x.thu_tu - y.thu_tu || x.id.localeCompare(y.id));
+  // Anh chị em: gom theo mẹ theo thứ tự vợ (vợ cả trái, vợ hai phải, chưa
+  // rõ mẹ cuối), trong mẹ theo thu_tu/tuổi; con dâu chưa rõ chồng cuối.
+  const bySiblingOrder = siblingComparator(members);
+  for (const a of childrenOf.values()) a.sort(bySiblingOrder);
   const roots = main
     .filter((m) => !m.id_bo || !ids.has(m.id_bo))
     .sort((a, b) => a.doi - b.doi || a.thu_tu - b.thu_tu || a.id.localeCompare(b.id));

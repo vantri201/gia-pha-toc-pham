@@ -8,7 +8,7 @@ function check(name: string, cond: boolean) {
   if (cond) passed += 1;
   else { failed += 1; console.error(`KHÔNG ĐẠT: ${name}`); }
 }
-const f = readFileSync('src/components/ProposalModal.tsx', 'utf8');
+const f = readFileSync('src/components/modals/ProposalModal.tsx', 'utf8');
 const list = f.slice(f.indexOf('const EDITABLE_PROFILE_FIELDS'), f.indexOf('];', f.indexOf('const EDITABLE_PROFILE_FIELDS')));
 const order = [...list.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
 check('4 ô đầu luôn hiện, Năm sinh đứng thứ 4 (cột phải)', order.slice(0, 4).join(',') === 'ho_ten,biet_danh,trang_thai,nam_sinh');
@@ -32,7 +32,7 @@ check('tab hồ sơ ghi "💍 Thêm vợ"', f.includes('💍 Thêm vợ\n'));
 }
 check('giữ dòng phụ và nút con dâu chưa rõ chồng', f.includes('Chọn chồng trước, rồi điền tên vợ') && f.includes('Thêm con dâu chưa rõ chồng'));
 check('tiêu đề bước sau khớp', f.includes("'Thêm vợ — chọn chồng'") && f.includes("'Thêm vợ cho'"));
-check('hướng dẫn cập nhật khớp', readFileSync('src/components/UpdateGuide.tsx', 'utf8').includes('Thêm vợ (chọn chồng)'));
+check('hướng dẫn cập nhật khớp', readFileSync('src/components/modals/UpdateGuide.tsx', 'utf8').includes('Thêm vợ (chọn chồng)'));
 // Lớp CSS có thật trong bản build (Tailwind sinh lớp khi thấy trong mã).
 try {
   const dir = 'dist/assets';

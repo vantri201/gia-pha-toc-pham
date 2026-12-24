@@ -4,6 +4,7 @@ import { POSTER_FONTS } from './posterFonts';
 import { drawPoster } from './posterDraw';
 import { layoutRowPoster, measureRowPoster, type RowLayoutOptions } from './posterRowLayout';
 import { drawRowPoster } from './posterRowDraw';
+import { membersForPrint } from './printVisibility';
 import {
   AVATAR_PRIMARY_PX,
   AVATAR_WIFE_PX,
@@ -117,7 +118,8 @@ export function getScopeLabel(scope: PrintScope, members: Member[]): string {
   return root ? `Chi ${normalizeHoTen(root.ho_ten)} (Đời ${root.doi})` : 'Theo chi';
 }
 
-export function filterMembersForScope(members: Member[], scope: PrintScope): Member[] {
+export function filterMembersForScope(allMembers: Member[], scope: PrintScope): Member[] {
+  const members = membersForPrint(allMembers);
   if (scope.kind === 'all' || scope.kind === 'poster') return members;
   const maxDoi = Math.max(...members.map((m) => m.doi));
   if (scope.kind === 'recent3') return members.filter((m) => m.doi >= maxDoi - 2);
@@ -1049,7 +1051,8 @@ export interface PosterOptions {
 }
 
 /** Chọn phương án xếp: ô ngang, chữ đời 1–4 to lên (posterChosenOptions). */
-export function choosePosterOptions(members: Member[]): PosterLayoutOptions {
+export function choosePosterOptions(allMembers: Member[]): PosterLayoutOptions {
+  const members = membersForPrint(allMembers);
   const chosen = posterChosenOptions(members);
   if (!chosen) {
     const m = measurePoster(members);
@@ -1062,7 +1065,8 @@ export function choosePosterOptions(members: Member[]): PosterLayoutOptions {
 }
 
 /** Dòng thông tin phương án in cho hộp thoại (không in lên tranh, CL lần 3 mục 3). */
-export function posterPlanInfo(members: Member[]): string {
+export function posterPlanInfo(allMembers: Member[]): string {
+  const members = membersForPrint(allMembers);
   const m = measurePoster(members);
   const row = m.alternatives.find((a) => a.key === m.chosenKey);
   const cm = (v: number) => v.toFixed(1).replace('.', ',');
@@ -1083,7 +1087,8 @@ function khungInCoSanChu(): boolean {
   return KHUNG_IN_CO_SAN_CHU;
 }
 
-export async function renderPosterCanvas(members: Member[], opts?: PosterOptions) {
+export async function renderPosterCanvas(allMembers: Member[], opts?: PosterOptions) {
+  const members = membersForPrint(allMembers);
   const PX = POSTER_MM.pxPerMm; // 4px/mm
   const W = POSTER_MM.w * PX; // 9600
   const H = POSTER_MM.h * PX; // 4800
@@ -1133,7 +1138,8 @@ export async function renderPosterCanvas(members: Member[], opts?: PosterOptions
 // Mỗi đời một hàng ngang trải khổ, line mỗi nhà một tầng riêng đỏ/xanh xen
 // kẽ, không chồng/đè ô/chữ. Phương án cỡ chữ chọn theo bảng bước 5 lệnh 012.
 
-export function chooseRowOptions(members: Member[]): RowLayoutOptions {
+export function chooseRowOptions(allMembers: Member[]): RowLayoutOptions {
+  const members = membersForPrint(allMembers);
   const m = measureRowPoster(members);
   if (!m.chosen) {
     const detail = m.rows
@@ -1145,7 +1151,8 @@ export function chooseRowOptions(members: Member[]): RowLayoutOptions {
 }
 
 /** Dòng thông tin trong hộp thoại in (không in lên tranh, lệnh 012 bước 6). */
-export function hardPrintPlanInfo(members: Member[]): string {
+export function hardPrintPlanInfo(allMembers: Member[]): string {
+  const members = membersForPrint(allMembers);
   const m = measureRowPoster(members);
   const row = m.rows.find((r) => r.key === m.chosenKey);
   const cm = (v: number) => v.toFixed(1).replace('.', ',');
@@ -1154,7 +1161,8 @@ export function hardPrintPlanInfo(members: Member[]): string {
   return `Xuất bản in gia phả • Chữ: ${family} • chữ nhỏ nhất: tên cao ${cm(row.minMainCap)}mm, dòng phụ cao ${cm(row.minSubCap)}mm • ${row.crossings} chỗ cắt line (khác màu)`;
 }
 
-export async function renderHardPrintCanvas(members: Member[], opts?: PosterOptions) {
+export async function renderHardPrintCanvas(allMembers: Member[], opts?: PosterOptions) {
+  const members = membersForPrint(allMembers);
   const PX = POSTER_MM.pxPerMm; // 4px/mm
   const W = POSTER_MM.w * PX; // 9600
   const H = POSTER_MM.h * PX; // 4800

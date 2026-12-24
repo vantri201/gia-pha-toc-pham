@@ -45,9 +45,9 @@ check('thông báo nói rõ chờ Admin', CHO_XOA_THONG_BAO.includes('chờ Admi
 check('duyệt xong ô trống: thêm được', graveSlotProblem([hai[1]], 'mo') === '');
 
 // 4. Giao diện có nút xóa ở góc + dải chờ duyệt.
-const moPhan = readFileSync('src/components/MoPhanSection.tsx', 'utf8');
-const media = readFileSync('src/components/MemberMediaSections.tsx', 'utf8');
-const queue = readFileSync('src/components/ApprovalQueueModal.tsx', 'utf8');
+const moPhan = readFileSync('src/components/media/GraveSection.tsx', 'utf8');
+const media = readFileSync('src/components/media/MemberMediaSections.tsx', 'utf8');
+const queue = readFileSync('src/components/admin/ApprovalQueueModal.tsx', 'utf8');
 const store = readFileSync('src/hooks/useGenealogyStore.ts', 'utf8');
 const app = readFileSync('src/App.tsx', 'utf8');
 check('Mộ phần có nút xóa', moPhan.includes('data-nut-xoa-anh="true"'));
@@ -63,7 +63,7 @@ check('store có xoaAnh, duyetXoaAnh, giuAnh', ['xoaAnh', 'duyetXoaAnh', 'giuAnh
 check('badge Duyệt đếm cả ảnh chờ xóa', app.includes('anhChoXoa(store.media).length'));
 
 // 5. SQL 031 riêng, chạy nhiều lần được, thông báo khớp với app.
-const sql = readFileSync('supabase/031-xoa-anh.sql', 'utf8');
+const sql = readFileSync('supabase/migrations/0002_xoa_anh.sql', 'utf8');
 const schema = readFileSync('supabase/schema.sql', 'utf8');
 check('SQL thêm 2 cột (if not exists)', sql.includes('add column if not exists xoa_de_xuat_boi') && sql.includes('add column if not exists xoa_de_xuat_luc'));
 check('SQL có 2 hàm mới', sql.includes('function public.de_xuat_xoa_anh') && sql.includes('function public.thay_anh_mo'));

@@ -17,6 +17,14 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+const attempts = new Map<string, number[]>();
+function rateLimited(key: string): boolean {
+  const now = Date.now();
+  const list = (attempts.get(key) || []).filter((t) => now - t < 15 * 60 * 1000);
+  list.push(now); attempts.set(key, list);
+  return list.length > 5;
+}
+
 export async function POST(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'Chỉ nhận POST' }, 405);
   let body: any = {};
@@ -25,6 +33,8 @@ export async function POST(req: Request): Promise<Response> {
   } catch {
     return json({ error: 'Dữ liệu gửi lên không đúng.' }, 400);
   }
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  if (rateLimited(ip)) return json({ error: 'Thử quá nhiều lần. Chờ 15 phút rồi thử lại.' }, 429);
   const auth = req.headers.get('authorization') || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   try {

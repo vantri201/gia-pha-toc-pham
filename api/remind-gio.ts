@@ -16,7 +16,9 @@
 //   SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY  biến SERVER (không tiền tố
 //                         VITE_, chỉ đặt trên Vercel, không lộ ra trình duyệt;
 //                         RLS chặn anon nên nhắc giỗ phải đọc bằng khóa này)
-//   CRON_SECRET           (tùy chọn; máy chủ triển khai tự gửi kèm Authorization khi có)
+//   CRON_SECRET           BẮT BUỘC (lệnh 039). Vercel Cron tự gửi kèm
+//                         Authorization: Bearer <CRON_SECRET>. Thiếu biến này thì
+//                         link từ chối, không đọc dữ liệu, không gửi email.
 
 import { upcomingAnniversaries } from './_lunar.js'; // lệnh 027: ESM trên Vercel cần đuôi .js
 
@@ -36,13 +38,17 @@ function json(body: unknown, status = 200): Response {
 
 // Lệnh 027: Vercel chạy hàm theo tên phương thức (cron gọi GET); default export trả Response bị bỏ qua.
 export async function GET(req: Request): Promise<Response> {
-  // Cron máy chủ gửi Authorization: Bearer <CRON_SECRET> nếu đã đặt biến này.
-  const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret) {
-    const auth = req.headers.get('authorization') || '';
-    if (auth !== `Bearer ${cronSecret}`) {
-      return json({ error: 'unauthorized' }, 401);
-    }
+  // Lệnh 039: bắt buộc CRON_SECRET. Trước đây thiếu biến thì ai biết link
+  // /api/remind-gio cũng gọi được (gửi mail lặp, tốn hạn mức Resend).
+  // Vercel Cron tự gửi Authorization: Bearer <CRON_SECRET> khi biến đã đặt.
+  const cronSecret = (process.env.CRON_SECRET || '').trim();
+  if (!cronSecret) {
+    console.error('remind-gio: chưa đặt CRON_SECRET trên Vercel nên không chạy nhắc giỗ');
+    return json({ error: 'Chưa đặt biến CRON_SECRET trên máy chủ, nhắc giỗ không chạy.' }, 503);
+  }
+  const auth = req.headers.get('authorization') || '';
+  if (auth !== `Bearer ${cronSecret}`) {
+    return json({ error: 'unauthorized' }, 401);
   }
 
   const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -140,5 +146,6 @@ export async function GET(req: Request): Promise<Response> {
     const detail = await sendRes.text().catch(() => '');
     return json({ error: 'gui-email-that-bai', status: sendRes.status, detail: detail.slice(0, 300) }, 502);
   }
-  return json({ ok: true, sent: due.length, daysBefore, to: reminderEmail });
+  // Lệnh 039: không trả email người nhận trong phản hồi.
+  return json({ ok: true, sent: due.length, daysBefore });
 }
