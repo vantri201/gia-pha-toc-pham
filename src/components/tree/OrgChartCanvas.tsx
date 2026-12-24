@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { husbandCardText } from '../../utils/husbandProfile';
 import { confirmerLabel } from '../../utils/confirmation';
 import {
   AlertTriangle,
@@ -30,6 +31,7 @@ import {
   AVATAR_WIFE_PX,
   buildOrgTreeLayout,
   CARD_WIDTH,
+  daughterHusbandInfo,
   expandAncestorsOf,
   fitNameFontSize,
   XAC_NHAN_BADGE_PX,
@@ -37,6 +39,7 @@ import {
   PositionedCard,
   ROOT_DRAGON_H,
   ROOT_SCALE,
+  WIFE_ROW_H,
   wifeRowHeight,
 } from '../../utils/treeLayout';
 import { duongToIds, duongToLines, DuongToLine } from '../../utils/duongTo';
@@ -1125,6 +1128,8 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
     onQuickFixDoi,
   }) => {
     const { member } = card;
+    const husbandInfo = daughterHusbandInfo(member);
+    const husband = husbandInfo ? husbandCardText(husbandInfo) : null;
     // Con dâu chưa rõ chồng: vẫn ô gia đình kiểu con trai — khung/thanh đỏ,
     // dòng trên đỏ "- CHƯA RÕ CHỒNG" (không phải người thật, không bấm được),
     // con dâu chữ đen ở dưới như dòng vợ.
@@ -1398,6 +1403,19 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
               </div>
             </div>
           </div>
+          )}
+
+          {husband && (
+            <div
+              className="flex shrink-0 flex-col justify-center border-t border-stone-300 px-1"
+              style={{ minHeight: WIFE_ROW_H }}
+              title={husband.name}
+            >
+              <span className={`min-w-0 break-words font-display text-[11px] font-bold leading-[16px] text-stone-900 ${husband.life ? 'line-clamp-1' : 'line-clamp-2'}`}>
+                <span className="sr-only">Chồng: </span>{husband.name}
+              </span>
+              {husband.life && <span className="text-[10px] leading-[14px] text-stone-500">{husband.life}</span>}
+            </div>
           )}
 
           {/* Con gái thứ hai gộp chung ô (Vr3): dòng xanh bấm mở chi tiết riêng */}
