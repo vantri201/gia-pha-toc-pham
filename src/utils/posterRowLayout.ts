@@ -16,6 +16,7 @@ import {
   type PosterBox, type PosterLabel, type PosterLayoutOptions, type PosterTextLine,
 } from './posterLayout';
 import { POSTER_FONTS, type PosterFontKey } from './posterFonts';
+import { siblingComparator } from './genealogyRules';
 
 export { textWidthMm, POSTER_ZONES, POSTER_TITLE_ZONE, POSTER_COUPLET_ZONE, KHUNG_IN_CO_SAN_CHU, POSTER_KHUNG_GEMINI_CAM, genLabelHits, genLabelCx, growText };
 
@@ -192,6 +193,7 @@ function layoutOnce(members: Member[], o: RowLayoutOptions): RowLayout {
   // Bước 1: thứ tự hàng = duyệt cây: con của người thứ nhất hàng trên, rồi
   // người thứ hai... Người không nối được vào hàng trên xếp cuối hàng.
   const orderByDoi = new Map<number, Member[]>();
+  const bySiblingOrder = siblingComparator(members);
   const placed = new Set<string>();
   for (const doi of dois) {
     const row: Member[] = [];
@@ -204,7 +206,7 @@ function layoutOnce(members: Member[], o: RowLayoutOptions): RowLayout {
           if (c.doi === doi && !placed.has(c.id)) { row.push(c); placed.add(c.id); }
     }
     for (const m of main.filter((x) => x.doi === doi && !placed.has(x.id))
-      .sort((a, b) => Number(isStandaloneDau(a)) - Number(isStandaloneDau(b)) || a.thu_tu - b.thu_tu || a.id.localeCompare(b.id))) {
+      .sort(bySiblingOrder)) {
       row.push(m); placed.add(m.id);
     }
     orderByDoi.set(doi, row);

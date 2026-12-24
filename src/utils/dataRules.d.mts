@@ -7,6 +7,7 @@ export interface DataRuleDef {
   code: DataRuleCode;
   level: DataRuleLevel;
   label: string;
+  shortLabel: string;
 }
 
 export interface DataRuleIssue {

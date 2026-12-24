@@ -17,6 +17,7 @@ import type {
   PendingRequest,
   XacNhanStatus,
 } from '../types/genealogy';
+import { isPrintVisible } from './printVisibility';
 
 /** Chuẩn hóa tên tự khai để đếm "2 người khác nhau" (bỏ khoảng trắng thừa, không phân biệt hoa/thường). */
 export function normalizeConfirmerName(name: string): string {
@@ -55,7 +56,7 @@ export function disputesForMember(
   for (const req of pendingRequests) {
     if (req.status !== 'PENDING' || req.target_id !== memberId) continue;
     for (const [field, delta] of Object.entries(req.changes ?? {})) {
-      if (field === '_action') continue;
+      if (field === '_action' || field === '_wife_order') continue;
       const value = String(delta?.new ?? '').trim();
       const list = byField.get(field) ?? [];
       list.push({ reqId: req.req_id, by: req.by, value });
@@ -144,8 +145,10 @@ export function descendantIds(
 /** Danh sách con cháu (đã sắp theo đời rồi thứ tự) cho trang xác nhận theo chi. */
 export function branchMembers(members: Member[], rootId: string): Member[] {
   const ids = descendantIds(members, rootId, true);
+  // Chỉ người hiển thị (22/12/2026); vẫn đi qua người ẩn để
+  // con cháu còn hiển thị không bị mất khỏi chi.
   return members
-    .filter((m) => ids.has(m.id))
+    .filter((m) => ids.has(m.id) && isPrintVisible(m))
     .sort((a, b) => a.doi - b.doi || a.thu_tu - b.thu_tu || a.ho_ten.localeCompare(b.ho_ten, 'vi'));
 }
 
@@ -175,16 +178,21 @@ export interface BranchProgress {
  * đời 3. Người đời trên đầu chi gom vào nhóm "đời trên" để tổng khớp.
  */
 export function branchProgress(members: Member[]): BranchProgress {
-  const doi2Heads = members
+  // Chỉ đếm người hiển thị (22/12/2026), khớp thống kê/phả đồ.
+  // Đầu chi ẩn thì không lập chi riêng; con cháu hiển thị vẫn gom theo
+  // đường bố/mẹ đi qua người ẩn vào chi tổ tiên còn hiển thị gần nhất
+  // qua descendantIds trên toàn bộ dữ liệu rồi lọc người hiển thị.
+  const visible = members.filter(isPrintVisible);
+  const doi2Heads = visible
     .filter((m) => m.doi === 2 && m.vai_tro !== 'vo_dau')
     .sort((a, b) => a.thu_tu - b.thu_tu);
   const headDoi = doi2Heads.length >= 3 ? 2 : 3;
-  const heads = members
+  const heads = visible
     .filter((m) => m.doi === headDoi && m.vai_tro !== 'vo_dau')
     .sort((a, b) => a.thu_tu - b.thu_tu || a.ho_ten.localeCompare(b.ho_ten, 'vi'));
   const byId = new Map(members.map((m) => [m.id, m]));
   const branches: BranchHead[] = heads.map((head) => {
-    const memberIds = descendantIds(members, head.id, true);
+    const memberIds = new Set([...descendantIds(members, head.id, true)].filter((id) => { const mm = byId.get(id); return mm ? isPrintVisible(mm) : false; }));
     let confirmed = 0;
     let waiting = 0;
     let disputed = 0;
@@ -198,7 +206,7 @@ export function branchProgress(members: Member[]): BranchProgress {
   });
   const inBranch = new Set<string>();
   for (const b of branches) for (const id of b.memberIds) inBranch.add(id);
-  const ancestorIds = new Set(members.filter((m) => !inBranch.has(m.id)).map((m) => m.id));
+  const ancestorIds = new Set(visible.filter((m) => !inBranch.has(m.id)).map((m) => m.id));
   const ancestorConfirmed = [...ancestorIds].filter(
     (id) => byId.get(id)?.xac_nhan === 'da_xac_nhan',
   ).length;
@@ -223,7 +231,7 @@ export function progressByGeneration(
   members: Member[],
 ): { doi: number; total: number; confirmed: number; waiting: number; disputed: number }[] {
   const map = new Map<number, { doi: number; total: number; confirmed: number; waiting: number; disputed: number }>();
-  for (const m of members) {
+  for (const m of members.filter(isPrintVisible)) {
     const row = map.get(m.doi) ?? { doi: m.doi, total: 0, confirmed: 0, waiting: 0, disputed: 0 };
     row.total += 1;
     if (m.xac_nhan === 'da_xac_nhan') row.confirmed += 1;
@@ -241,7 +249,7 @@ export function confirmationCounts(members: Member[]): Record<XacNhanStatus, num
     da_xac_nhan: 0,
     tranh_chap: 0,
   };
-  for (const m of members) counts[m.xac_nhan ?? 'chua'] += 1;
+  for (const m of members.filter(isPrintVisible)) counts[m.xac_nhan ?? 'chua'] += 1;
   return counts;
 }
 

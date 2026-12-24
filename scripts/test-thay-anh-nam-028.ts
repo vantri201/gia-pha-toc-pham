@@ -38,7 +38,7 @@ check('ô trống + 1 ảnh dư: vẫn thêm được ảnh bia', graveSlotProbl
 check('ô trống nhưng đã 3 ảnh thật: báo', graveSlotProblem([anh('a', 'x', '1'), anh('b', 'y', '2'), anh('c', 'z', '3')], 'bia') !== '');
 
 // 3. Giao diện + store có nút Thay ảnh.
-const mo = readFileSync('src/components/MoPhanSection.tsx', 'utf8');
+const mo = readFileSync('src/components/media/GraveSection.tsx', 'utf8');
 check('nút Thay ảnh trên ô có ảnh', mo.includes("'Thay ảnh'") && mo.includes('setReplacing(p)'));
 check('bấm Thêm ở ô trống thì bỏ ảnh đang thay', mo.includes('setReplacing(null);\n                    fileRef.current?.click();'));
 check('gửi ảnh cũ khi thay', mo.includes('onAddGravePhoto(member.id, file, slot.label, old ?? undefined)'));
@@ -71,17 +71,17 @@ check('kiemNam: 2 chữ số bị từ chối', kiemNam('Năm sinh', '37') !== '
 check('kiemNam: năm tương lai xa bị từ chối', kiemNam('Năm sinh', '2999') !== '');
 check('nhãn form: Năm sinh', FIELD_LABELS.nam_sinh === 'Năm sinh');
 check('nhãn form: Năm mất', FIELD_LABELS.ngay_mat === 'Năm mất');
-const form = readFileSync('src/components/ProposalModal.tsx', 'utf8');
+const form = readFileSync('src/components/modals/ProposalModal.tsx', 'utf8');
 check('form: gợi ý VD: 1937 và VD: 1903', form.includes("'VD: 1937'") && form.includes("'VD: 1903'"));
 check('form: chỉ kiểm khi ô đó đổi', form.includes('if (!(col in computedChanges)) continue;') && form.includes('kiemNam(FIELD_LABELS[col], draft[col])'));
-check('form: vẫn nạp giá trị cũ của người được sửa', form.includes('init[col] = member[col];'));
-const adm = readFileSync('src/components/AdminDirectEditModal.tsx', 'utf8');
+check('form: vẫn nạp giá trị cũ của người được sửa', form.includes('member[col] as string | number'));
+const adm = readFileSync('src/components/admin/AdminDirectEditModal.tsx', 'utf8');
 check('Admin sửa trực tiếp: cùng kiểm năm', adm.includes('kiemNam(FIELD_LABELS[col], draft[col])') && adm.includes('|| namLoi) return;'));
 const hd = readFileSync('src/content/huongDan.ts', 'utf8');
 check('trợ giúp ? Năm mất', hd.includes("ngay_mat: 'nam_mat'") && hd.includes('Ngày mất âm lịch ghi ở ô Ngày giỗ.'));
-const drawer = readFileSync('src/components/MemberDetailDrawer.tsx', 'utf8');
+const drawer = readFileSync('src/components/common/MemberDetailDrawer.tsx', 'utf8');
 check('chi tiết: Năm sinh, Năm mất chỉ năm', drawer.includes("value={chiNam(member.nam_sinh) || '—'}") && drawer.includes("value={chiNam(member.ngay_mat) || '—'}"));
-const xn = readFileSync('src/components/ConfirmationPage.tsx', 'utf8');
+const xn = readFileSync('src/components/common/ConfirmationPage.tsx', 'utf8');
 check('trang xác nhận: chỉ năm', xn.includes("{chiNam(m.nam_sinh) || '—'}") && xn.includes("{chiNam(m.ngay_mat) || '—'}"));
 
 // Bản in, phả đồ: in chỉ năm, nhưng đo bề rộng ô như ngày đủ (giữ khổ ô đã chốt).
@@ -95,7 +95,7 @@ check('chữ tên đời 1 = 4/3 đời 5', Math.abs(fontMainMm(1, o) - fontMain
 check('chữ tên đời 3 = 7/6 đời 5', Math.abs(fontMainMm(3, o) - fontMainMm(5, o) * 7 / 6) < 1e-9);
 check('chữ phụ đời 2 = 5/4 đời 5', Math.abs(fontSubMm(2, o) - fontSubMm(5, o) * 5 / 4) < 1e-9);
 check('chữ phụ đời 4 = 9/8 đời 5', Math.abs(fontSubMm(4, o) - fontSubMm(5, o) * 9 / 8) < 1e-9);
-const pm = readFileSync('src/components/PrintModal.tsx', 'utf8');
+const pm = readFileSync('src/components/print/PrintModal.tsx', 'utf8');
 check('hộp in: báo rõ chưa xem trước được', pm.includes('Chưa xem trước được:'));
 
 console.log(`test-thay-anh-nam-028: ${passed} đạt, ${failed} không đạt`);

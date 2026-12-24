@@ -26,10 +26,12 @@ export const CSV_COLUMNS = [
   'biet_danh',
   'noi_an_tang',
   'link_ban_do',
+  // 16/12/2026: mặc định hiển thị trong file in; bỏ tích chỉ ẩn khỏi bản in.
+  'hien_thi_in',
 ] as const;
 
 /** Lệnh 013: các cột mới, file cũ thiếu vẫn nhập được (để trống). */
-export const OPTIONAL_CSV_COLUMNS = ['id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do'] as const;
+export const OPTIONAL_CSV_COLUMNS = ['id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do', 'hien_thi_in'] as const;
 
 export type CsvColumnKey = (typeof CSV_COLUMNS)[number];
 
@@ -79,6 +81,8 @@ export interface Member {
   noi_an_tang: string;
   /** Lệnh 013: link bản đồ vị trí mộ (chỉ https://). */
   link_ban_do: string;
+  /** Hiển thị trên phả đồ + file in (mặc định true; false chỉ còn chi tiết quan hệ). */
+  hien_thi_in: boolean;
   /** Mục 4: xác nhận cả họ. Khác chua_xac_minh (dấu "?" trên cây/in). */
   xac_nhan: XacNhanStatus;
   /** Admin đã duyệt da_xac_nhan (trống nếu chưa). */
@@ -115,6 +119,7 @@ export interface NewMemberInput {
   biet_danh?: string;
   noi_an_tang?: string;
   link_ban_do?: string;
+  hien_thi_in?: boolean;
 }
 
 export interface ImportResult {
@@ -131,6 +136,7 @@ export const REQUEST_TYPE_LABELS: Record<string, string> = {
   THEM_NGUOI: 'Thêm người mới',
   xac_nhan: 'Xác nhận cả họ — đề xuất sửa',
   gan_me: 'Đề xuất chọn con của mẹ',
+  doi_thu_tu_vo: 'Đề xuất đổi thứ tự vợ',
 };
 
 /** One field change inside a pending request. The field name is the map key. */
@@ -255,6 +261,7 @@ export const FIELD_LABELS: Record<CsvColumnKey, string> = {
   biet_danh: 'Biệt danh (tên thường gọi)',
   noi_an_tang: 'Nơi an táng',
   link_ban_do: 'Link Google Maps vị trí mộ',
+  hien_thi_in: 'Hiển thị trên phả đồ và file in',
 };
 
 export const VAI_TRO_LABELS: Record<VaiTro, string> = {
@@ -262,6 +269,36 @@ export const VAI_TRO_LABELS: Record<VaiTro, string> = {
   vo_dau: 'Vợ / Con dâu',
   con_gai: 'Con gái',
 };
+
+/** Cụ Tổ: người suất đinh đời 1 (gốc dòng tộc, không phải "con thứ" của ai). */
+export function isCuTo(m: Pick<Member, 'vai_tro' | 'doi'>): boolean {
+  return m.vai_tro === 'xuat_dinh' && m.doi === 1;
+}
+
+/** Vợ của Cụ Tổ: vợ đời 1 có chồng. */
+export function isVoCuTo(m: Pick<Member, 'vai_tro' | 'doi' | 'id_chong'>): boolean {
+  return m.vai_tro === 'vo_dau' && m.doi === 1 && Boolean(m.id_chong);
+}
+
+/**
+ * Nhãn vai trò hiển thị cho người dùng: Cụ Tổ đời 1 hiện "Cụ Tổ"
+ * (không hiện "Suất đinh"), vợ Cụ Tổ hiện "Vợ Cụ Tổ".
+ * Dữ liệu nội bộ vẫn là xuat_dinh/vo_dau nên đếm màu/thống kê không đổi.
+ */
+export function vaiTroHienThi(m: Pick<Member, 'vai_tro' | 'doi' | 'id_chong'>): string {
+  if (isCuTo(m)) return 'Cụ Tổ';
+  if (isVoCuTo(m)) return 'Vợ Cụ Tổ';
+  return VAI_TRO_LABELS[m.vai_tro];
+}
+
+/** Dòng thứ tự trong chi tiết: Cụ Tổ không có "Con thứ", vợ Cụ Tổ ghi rõ. */
+export function thuTuHienThi(m: Pick<Member, 'vai_tro' | 'doi' | 'id_chong' | 'thu_tu'>): string {
+  if (isCuTo(m)) return 'Cụ Tổ dòng tộc';
+  if (isVoCuTo(m)) return m.thu_tu > 1 ? `Vợ thứ ${m.thu_tu} của Cụ Tổ` : 'Vợ Cụ Tổ';
+  if (m.vai_tro === 'vo_dau' && m.id_chong) return `Vợ thứ ${m.thu_tu}`;
+  if (m.vai_tro === 'vo_dau') return 'Con dâu chưa rõ chồng';
+  return `Con thứ ${m.thu_tu}`;
+}
 
 export const TRANG_THAI_LABELS: Record<TrangThai, string> = {
   con_song: 'Còn sống',

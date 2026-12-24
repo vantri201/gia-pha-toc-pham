@@ -140,6 +140,7 @@ export function parseCSVToMembers(content: string): {
       biet_danh: colIdx.biet_danh >= 0 ? get('biet_danh') : '',
       noi_an_tang: colIdx.noi_an_tang >= 0 ? get('noi_an_tang') : '',
       link_ban_do: colIdx.link_ban_do >= 0 ? safeLink(get('link_ban_do')) : '',
+      hien_thi_in: colIdx.hien_thi_in < 0 || !['0', 'false'].includes(get('hien_thi_in').toLowerCase()),
       // CSV 23 cột không mang trạng thái xác nhận cả họ (mục 4) — mặc định
       // 'chua'; khi nhập file, app giữ nguyên trạng thái hiện tại theo ID.
       xac_nhan: 'chua',
@@ -172,7 +173,7 @@ function csvEscape(value: string | number | null | undefined): string {
 }
 
 function csvCell(value: string | number | boolean | null | undefined): string {
-  if (typeof value === 'boolean') return value ? '1' : '';
+  if (typeof value === 'boolean') return value ? '1' : '0';
   return csvEscape(value as string | number);
 }
 
@@ -223,6 +224,7 @@ export function exportCSV(members: Member[], pendingRequests: PendingRequest[]):
         get('biet_danh'),
         get('noi_an_tang'),
         get('link_ban_do'),
+        get('hien_thi_in'),
       ];
       const pendingLine = base.map((v) => csvEscape(v)).join(',');
       return `#PENDING|$|${r.type}|${r.target_id ?? ''}|${r.by}|${r.ts}|${pendingLine}`;
@@ -285,6 +287,7 @@ export function parseExportFile(content: string): {
       'biet_danh',
       'noi_an_tang',
       'link_ban_do',
+      'hien_thi_in',
     ];
     cols.forEach((col, idx) => {
       const v = r[idx] ?? '';

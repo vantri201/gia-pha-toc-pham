@@ -34,6 +34,7 @@ import {
   applyGioStatus,
   applyHoTenUpper,
   applySiblingOrderShift,
+  applyWifeOrderShift,
   canonicalSpouseLabelNote,
   canonicalWifeOfNote,
   isStandaloneDaughterInLaw,
@@ -42,6 +43,7 @@ import {
   syncSpouseNoteName,
 } from '../utils/genealogyRules';
 import { motherConfirmRows } from '../utils/motherProposal';
+import { decodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE, wifeOrderRows, wivesOfHusband } from '../utils/wifeOrder';
 import type { SelectedWritePlan } from '../utils/diffCompare';
 import { compressGravePhoto, compressImage, deleteMediaFile, resolveMediaUrls, signedMediaUrl, uploadMediaFile } from '../utils/media';
 import { newPasswordProblem, type DoiMatKhauTarget } from '../utils/matKhau';
@@ -163,6 +165,7 @@ function stripToDbMember(m: Member, ctx?: ChangeContext) {
     biet_danh: m.biet_danh ?? '',
     noi_an_tang: m.noi_an_tang ?? '',
     link_ban_do: m.link_ban_do ?? '',
+    hien_thi_in: m.hien_thi_in !== false,
     // Mục 4: trạng thái xác nhận cả họ (chưa chạy migration thì đường ghi
     // tự bỏ 3 cột này như id_me — xem upsertMemberRowsToSupabase).
     xac_nhan: m.xac_nhan ?? 'chua',
@@ -209,7 +212,7 @@ export function isMissingConfirmationError(error: {
 /** Lệnh 013: 3 cột mới của members. */
 export const MO_PHAN_COLUMNS = ['biet_danh', 'noi_an_tang', 'link_ban_do'] as const;
 
-/** Lỗi do chưa chạy 013-nhap-lieu.sql (thiếu cột biet_danh/noi_an_tang/link_ban_do)? */
+/** Lỗi do chưa chạy 0001_nhap_lieu.sql (thiếu cột biet_danh/noi_an_tang/link_ban_do)? */
 export function isMissingMoPhanColumnError(error: { message?: string; code?: string } | null | undefined): boolean {
   if (!error) return false;
   const msg = error.message ?? '';
@@ -294,6 +297,7 @@ function normalizeMemberRow(row: any): Member {
     biet_danh: String(row.biet_danh ?? '').trim(),
     noi_an_tang: String(row.noi_an_tang ?? '').trim(),
     link_ban_do: String(row.link_ban_do ?? '').trim(),
+    hien_thi_in: !(row.hien_thi_in === false || row.hien_thi_in === 0 || row.hien_thi_in === '0' || row.hien_thi_in === 'false'),
     xac_nhan: (['chua', 'cho_duyet', 'da_xac_nhan', 'tranh_chap'].includes(row.xac_nhan)
       ? row.xac_nhan
       : 'chua') as XacNhanStatus,
@@ -494,7 +498,7 @@ export function useGenealogyStore() {
 
   // Supabase Initial Fetch + Real-time Subscriptions
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
+    if (!isSupabaseConfigured || !supabase || role === 'guest') return;
 
     let cancelled = false;
     let upgradeChannel: ReturnType<typeof supabase.channel> | null = null;
@@ -693,7 +697,7 @@ export function useGenealogyStore() {
       sb.removeChannel(channel);
       if (upgradeChannel) sb.removeChannel(upgradeChannel);
     };
-  }, [bundledMembers, showToast]);
+  }, [bundledMembers, role, showToast]);
 
   const pushUndo = useCallback((label: string, snapshot: Member[]) => {
     setUndoStack((prev) => [
@@ -1394,8 +1398,9 @@ export function useGenealogyStore() {
       // thu_tu/chuyển nhà cũng dịch/đóng hở, con dâu chưa rõ chồng xếp
       // cuối. Thứ tự chèn chủ động thắng sắp theo tuổi.
       const shifted = applySiblingOrderShift(prevAll, updatedRows);
-      let nextAll = shifted.members;
-      const changedById = new Map(shifted.changedRows.map((m) => [m.id, m]));
+      const wifeShifted = applyWifeOrderShift(prevAll, shifted.changedRows);
+      let nextAll = wifeShifted.members;
+      const changedById = new Map(wifeShifted.changedRows.map((m) => [m.id, m]));
 
       // Chỉ sửa năm sinh (không chèn/đổi thứ tự): giữ công thức cũ sắp
       // anh chị em theo tuổi, và ghi kèm các hàng bị đổi thu_tu.
@@ -1751,11 +1756,13 @@ export function useGenealogyStore() {
       requestsRef.current = nextReqs;
       // Mục 4: đề xuất mới có thể tạo tranh chấp (2 giá trị khác nhau cùng
       // một ô) — tính lại trạng thái xác nhận của người đó ngay.
-      await reevaluateConfirmation(params.targetId, {
-        changedBy: params.by.trim(),
-        confirmedBy: `Đề xuất sửa của ${params.by.trim()} — ${params.note.trim()}`,
-        requests: nextReqs,
-      });
+      if (params.type !== WIFE_ORDER_REQUEST_TYPE) {
+        await reevaluateConfirmation(params.targetId, {
+          changedBy: params.by.trim(),
+          confirmedBy: `Đề xuất sửa của ${params.by.trim()} — ${params.note.trim()}`,
+          requests: nextReqs,
+        });
+      }
 
       showToast('Đã gửi đề xuất vào hàng chờ Admin phê duyệt!', 'success');
       return req;
@@ -1773,7 +1780,7 @@ export function useGenealogyStore() {
       // Mục 4: người đang tranh chấp (2 đề xuất khác giá trị cùng một ô)
       // thì Admin phải chọn giá trị (duyệt đề xuất mang giá trị đó) và
       // BẮT BUỘC ghi lý do — lý do vào ghi chú ngữ cảnh nhật ký.
-      const disputeCells = disputesForMember(requests, req.target_id);
+      const disputeCells = req.type === WIFE_ORDER_REQUEST_TYPE ? [] : disputesForMember(requests, req.target_id);
       if (disputeCells.length > 0 && !opts.disputeReason?.trim()) {
         throw new Error(
           'Người này đang tranh chấp thông tin: cần chọn một giá trị và ghi lý do phân xử trước khi duyệt.',
@@ -1823,6 +1830,7 @@ export function useGenealogyStore() {
           biet_danh: '',
           noi_an_tang: '',
           link_ban_do: '',
+          hien_thi_in: true,
           version: 1,
         };
         for (const col of CSV_COLUMNS) {
@@ -1862,7 +1870,20 @@ export function useGenealogyStore() {
             : ''),
         requestId: req.req_id,
       });
-      const approveRows = withSpouseNoteSync([updatedMember]);
+      const isWifeOrder = req.type === WIFE_ORDER_REQUEST_TYPE;
+      let wifeRows: Member[] = [];
+      if (isWifeOrder) {
+        if (!existing) throw new Error('Không tìm thấy chồng trong đề xuất thứ tự vợ.');
+        const oldIds = decodeWifeOrder(req.changes[WIFE_ORDER_CHANGE_FIELD]?.old);
+        const newIds = decodeWifeOrder(req.changes[WIFE_ORDER_CHANGE_FIELD]?.new);
+        const currentIds = wivesOfHusband(members, req.target_id).map((w) => w.id);
+        const sameAs = (ids: string[]) => ids.length === currentIds.length && ids.every((id, i) => id === currentIds[i]);
+        if (!sameAs(oldIds) && !sameAs(newIds)) {
+          throw new Error('Thứ tự vợ đã thay đổi từ lúc gửi đề xuất. Cần từ chối đề xuất này và gửi lại thứ tự mới.');
+        }
+        wifeRows = wifeOrderRows(members, req.target_id, newIds);
+      }
+      const approveRows = isWifeOrder ? wifeRows : withSpouseNoteSync([updatedMember]);
       const approveExpected = new Map<string, number | null>(
         approveRows.map((row) => {
           const cur = members.find((m) => m.id === row.id);
@@ -1905,7 +1926,7 @@ export function useGenealogyStore() {
       if (!approveRows.some((r) => r.id === updatedMember.id)) {
         membersRef.current = [...membersRef.current, updatedMember];
       }
-      await reevaluateConfirmation(req.target_id, {
+      if (req.type !== WIFE_ORDER_REQUEST_TYPE) await reevaluateConfirmation(req.target_id, {
         changedBy: editorName.trim() || 'Admin',
         confirmedBy: `Sau khi duyệt đề xuất $ của ${req.by}${
           opts.disputeReason?.trim() ? ` [Phân xử tranh chấp: ${opts.disputeReason.trim()}]` : ''
@@ -1954,7 +1975,7 @@ export function useGenealogyStore() {
       }
 
       requestsRef.current = nextReqs;
-      await reevaluateConfirmation(req.target_id, {
+      if (req.type !== WIFE_ORDER_REQUEST_TYPE) await reevaluateConfirmation(req.target_id, {
         changedBy: editorName.trim() || 'Admin',
         confirmedBy: `Sau khi từ chối đề xuất $ của ${req.by}`,
         requests: nextReqs,
@@ -2727,7 +2748,7 @@ export function useGenealogyStore() {
         const missing = /add_grave_photo|schema cache|could not find/i.test(rpcError.message);
         throw new Error(
           missing
-            ? 'Ảnh mộ chưa kích hoạt — Admin cần chạy supabase/013-nhap-lieu.sql trên Supabase.'
+            ? 'Ảnh mộ chưa kích hoạt — Admin cần chạy supabase/migrations/0001_nhap_lieu.sql trên Supabase.'
             : /Toi da 3/.test(rpcError.message)
               ? replace
                 ? 'Còn ảnh cũ chưa gỡ nên chưa thay được. Nhờ Admin chạy SQL 031 hoặc gỡ ảnh cũ trong mục Mộ phần.'
@@ -2823,7 +2844,7 @@ export function useGenealogyStore() {
       if (error) {
         throw new Error(
           /de_xuat_xoa_anh|schema cache|could not find/i.test(error.message)
-            ? 'Xóa ảnh chưa kích hoạt — Admin cần chạy supabase/031-xoa-anh.sql trên Supabase.'
+            ? 'Xóa ảnh chưa kích hoạt — Admin cần chạy supabase/migrations/0002_xoa_anh.sql trên Supabase.'
             : `Không gửi được đề xuất xóa ảnh: ${error.message}`,
         );
       }

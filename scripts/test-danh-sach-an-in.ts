@@ -1,0 +1,25 @@
+// Danh sách ẩn trong file in (anh Hán 21:58 16/12/2026).
+import { hiddenPrintRows, membersForPrint, membersForTree } from '../src/utils/printVisibility';
+import { getFamilyRelations } from '../src/utils/genealogyRules';
+import type { Member } from '../src/types/genealogy';
+const base = { doi:5,id_bo:'',id_chong:'',thu_tu:1,trang_thai:'con_song',nam_sinh:'',ngay_mat:'',ngay_gio_am:'',thong_tin_chong:'',nghe_nghiep:'',noi_cong_tac:'',hoc_vi:'',hoc_ham:'',giai_thuong:'',so_dien_thoai:'',dia_chi:'',ghi_chu:'',chua_xac_minh:false,id_me:'',biet_danh:'',noi_an_tang:'',link_ban_do:'',hien_thi_in:true,xac_nhan:'chua',xac_nhan_boi:'',xac_nhan_luc:null,version:1 } as const;
+const M=(id:string,ho_ten:string,vai_tro:Member['vai_tro'],extra:Partial<Member>={}):Member=>({...base,id,ho_ten,vai_tro,gioi_tinh:vai_tro==='xuat_dinh'?'Nam':'Nu',...extra} as Member);
+let pass=0,fail=0; const check=(n:string,g:unknown,w:unknown)=>{if(String(g)===String(w)){pass++;console.log(`ĐẠT ${n}: ${g}`)}else{fail++;console.log(`SAI ${n}: được ${g}, mong ${w}`)}};
+const rows=[M('BO','BỐ','xuat_dinh',{doi:4}),M('CHONG','CHỒNG','xuat_dinh',{id_bo:'BO'}),M('VO','VỢ ẨN','vo_dau',{id_chong:'CHONG',hien_thi_in:false,nam_sinh:'1970',ngay_mat:'1/2/2020',ngay_gio_am:'3/4'}),M('CON','CON','xuat_dinh',{doi:6,id_bo:'CHONG',id_me:'VO'}),M('GAI','GÁI ẨN','con_gai',{doi:5,id_bo:'BO',hien_thi_in:false}),M('CHAU','CHÁU','xuat_dinh',{doi:6,id_bo:'GAI'}),M('HIEN','HIỆN','con_gai',{doi:5,id_bo:'BO'})];
+const hidden=hiddenPrintRows(rows);
+check('chỉ người bỏ tích',hidden.map(r=>r.member.ho_ten).join('|'),'GÁI ẨN|VỢ ẨN');
+check('quan hệ vợ',hidden[1].relation,'Vợ của CHỒNG');
+check('quan hệ con gái',hidden[0].relation,'Con gái của BỐ');
+check('năm/giỗ',`${hidden[1].birthYear}/${hidden[1].deathYear}/${hidden[1].deathAnniversary}`,'1970/2020/3/4');
+check('trống khi chưa ẩn',hiddenPrintRows(rows.filter(m=>m.hien_thi_in)).length,0);
+const tree=membersForTree(rows); const print=membersForPrint(rows);
+check('ẩn cả cây online',tree.some(m=>m.id==='VO'||m.id==='GAI'),false);
+check('ẩn cả bản in',print.some(m=>m.id==='VO'||m.id==='GAI'),false);
+check('chồng/con/cháu còn hiện',tree.filter(m=>['CHONG','CON','CHAU'].includes(m.id)).length,3);
+check('cháu nối tổ tiên gần nhất còn hiện',tree.find(m=>m.id==='CHAU')?.id_bo,'BO');
+check('con bỏ nối mẹ ẩn trên cây',tree.find(m=>m.id==='CON')?.id_me,'');
+check('chi tiết chồng còn vợ ẩn',getFamilyRelations(rows,'CHONG').spouse?.id,'VO');
+check('chi tiết con còn mẹ ẩn',getFamilyRelations(rows,'CON').mother?.id,'VO');
+check('chi tiết cháu còn mẹ ẩn',getFamilyRelations(rows,'CHAU').mother?.id,'GAI');
+check('dữ liệu gốc giữ nguyên để tìm/quản lý',rows.length,7);
+console.log(`\nDanh sách ẩn in: ${pass} đạt, ${fail} sai.`); if(fail)process.exit(1);

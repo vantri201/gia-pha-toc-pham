@@ -98,7 +98,7 @@ check('bản in / phả đồ không dùng duongTo hay màu đường vàng', pr
 }));
 const css = readFileSync('src/index.css', 'utf8');
 check('CSS: khi in thì tắt quầng vàng', /@media print[^}]*org-card-duong-to/.test(css));
-const canvas = readFileSync('src/components/OrgChartCanvas.tsx', 'utf8');
+const canvas = readFileSync('src/components/tree/OrgChartCanvas.tsx', 'utf8');
 check('rê chuột chỉ tính chuột thật (điện thoại không dính)', /pointerType === 'mouse'/.test(canvas));
 check('chế độ Sửa & Nối không sáng đường', /editableMode \|\| connectingSource \? null/.test(canvas));
 check('không dùng màu xanh cho đường', !/data-duong-to[\s\S]{0,900}stroke="#(?:2563eb|3b82f6|1d4ed8|0ea5e9)"/i.test(canvas));

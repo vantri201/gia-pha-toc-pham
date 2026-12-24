@@ -1,7 +1,8 @@
 // Lệnh 037: (1) nút "Tiến độ xác nhận" nằm trong hộp Xác nhận, ngay trên 2 nút
 // Đã/Chưa xác nhận, cho cả Thành viên và Admin; nút "Chưa xác nhận" màu vàng.
-// Thành viên mở bảng Tiến độ để xem và Copy link chi; ẩn ô "Bạn là ai",
-// danh sách chờ duyệt/tranh chấp và nút Duyệt.
+// Thành viên mở bảng Tiến độ để xem danh sách từng chi; ô "Bạn là ai" ở đầu
+// bảng hiện cho cả hai vai (xác nhận một chạm), ẩn danh sách chờ
+// duyệt/tranh chấp và nút Duyệt.
 // (2) Màn đăng nhập một ô mật khẩu, một nút ĐĂNG NHẬP: thử Thành viên rồi Admin.
 import { readFileSync } from 'node:fs';
 import { loginAttemptsFor, missingLoginEmailVars } from '../src/lib/loginAccounts';
@@ -32,7 +33,7 @@ check('2 email trùng: thử 1 lần', loginAttemptsFor(undefined, { admin: 'a@x
 check('báo đúng tên biến thiếu',
   missingLoginEmailVars(undefined, { admin: '', member: '' }).join() === 'VITE_MEMBER_EMAIL,VITE_ADMIN_EMAIL');
 
-const auth = readFileSync('src/components/AuthAndBackupModal.tsx', 'utf8');
+const auth = readFileSync('src/components/modals/AuthAndBackupModal.tsx', 'utf8');
 const login = auth.slice(auth.indexOf('export const LoginModal'), auth.indexOf('interface AdminBackupModalProps'));
 check('màn đăng nhập có nút ĐĂNG NHẬP', login.includes("'ĐĂNG NHẬP'") && login.includes('data-nut-dang-nhap'));
 check('không còn nút "Đăng nhập Admin"', !login.includes('Đăng nhập Admin'));
@@ -46,7 +47,7 @@ const fn = store.slice(store.indexOf('const loginWithPassword'), store.indexOf('
 check('store thử lần lượt theo loginAttemptsFor', fn.includes('loginAttemptsFor(asAdmin)') && fn.includes('for (const attempt of attempts)'));
 check('lần thử sai thì thử tiếp, không đăng xuất', /if \(error \|\| !data\.user\) continue;/.test(fn));
 
-const list = readFileSync('src/components/ConfirmationListModal.tsx', 'utf8');
+const list = readFileSync('src/components/modals/ConfirmationListModal.tsx', 'utf8');
 const nut = list.indexOf('data-nut-tien-do-trong-xac-nhan');
 const loc = list.indexOf("setFilter('da')");
 check('hộp Xác nhận có nút Tiến độ', nut > 0 && list.includes('Tiến độ xác nhận'));
@@ -65,7 +66,7 @@ check('bảng Tiến độ mở được cho Admin và Thành viên, không cho 
 check('bảng Tiến độ nhận isAdmin chỉ khi là Admin', progJsx.includes("isAdmin={store.role === 'admin'}"));
 
 // Bảng Tiến độ: phần chỉ Admin nằm trong {isAdmin && …}
-const prog = readFileSync('src/components/ConfirmationProgressModal.tsx', 'utf8');
+const prog = readFileSync('src/components/modals/ConfirmationProgressModal.tsx', 'utf8');
 const guarded = (needle: string) => {
   const i = prog.indexOf(needle);
   if (i < 0) return false;
@@ -74,17 +75,26 @@ const guarded = (needle: string) => {
   return Math.max(g, ternary) > 0 && i - Math.max(g, ternary) < 2500;
 };
 check('isAdmin mặc định false (ẩn phần Admin nếu quên truyền)', prog.includes('isAdmin = false'));
-check('ô "Bạn là ai" chỉ Admin', guarded('Bạn là ai? (tên Admin duyệt xác nhận)'));
-check('cột Link xác nhận hiện cho cả Thành viên và Admin', prog.includes('<th className="py-2 px-3 font-semibold">Link xác nhận</th>') && !prog.includes('{isAdmin && <th'));
-check('nút Copy link chi hiện cho cả Thành viên và Admin', prog.includes('data-copy-link-chi') && prog.includes('copyBranchLink(b.head)') && !prog.includes('{isAdmin && (\n                      <td'));
+check('ô "Bạn là ai" đầu bảng cho cả Admin và Thành viên', prog.includes("isAdmin ? 'Bạn là ai? (tên Admin duyệt xác nhận)' : 'Bạn là ai? (họ tên người xác nhận)'") && prog.includes('data-ten-nguoi-xac-nhan'));
+check('bảng Tiến độ không còn Copy link chi / bảng ngang tràn điện thoại', !prog.includes('Copy link chi') && !prog.includes('data-copy-link-chi') && !prog.includes('overflow-x-auto') && !prog.includes('<table'));
+check('nút Hiển thị danh sách từng chi cho cả Thành viên và Admin', prog.includes('data-hien-thi-danh-sach-chi') && prog.includes("'Hiển thị danh sách'") && prog.includes('nutDanhSach(b.head.id)'));
+check('lọc Tất cả/Đã/Chưa phía trên danh sách chi', prog.includes("data-loc-tien-do={value}") && prog.includes("['tat_ca', 'Tất cả']") && prog.includes("['da', 'Đã xác nhận']") && prog.includes("['chua', 'Chưa xác nhận']"));
+check('danh sách chi lọc đúng trạng thái, hiện tên+đời, không ID', prog.includes("m.xac_nhan === 'da_xac_nhan'") && prog.includes("m.xac_nhan !== 'da_xac_nhan'") && prog.includes('Đời {m.doi}') && !prog.includes('{m.id}</'));
+check('danh sách hiện năm sinh/năm mất/ngày giỗ, thiếu hiện dấu gạch', prog.includes('Năm sinh: {chiNam(m.nam_sinh)') && prog.includes('Năm mất: {chiNam(m.ngay_mat)') && prog.includes('Ngày giỗ:') && prog.includes("m.ngay_gio_am ? `${m.ngay_gio_am} ÂL` : '—'"));
+check('chưa xác nhận có nút XÁC NHẬN cam đủ lớn', prog.includes('data-xac-nhan-cam') && prog.includes('bg-orange-500') && prog.includes('min-h-11') && prog.includes("'XÁC NHẬN'"));
+check('đã xác nhận huy hiệu xanh lá', prog.includes('data-da-xac-nhan-xanh') && prog.includes('bg-emerald-600') && prog.includes('Đã xác nhận'));
+check('bấm XÁC NHẬN một chạm: dùng tên đầu bảng, không ô gõ từng hàng', prog.includes('void confirmFromList(m)') && prog.includes('const name = isAdmin ? editorName.trim() : confirmName.trim()') && !prog.includes('confirmingId') && !prog.includes('Gõ họ tên bạn'));
+check('chưa có tên đầu bảng thì nhắc điền phía trên + cuộn tới ô', prog.includes('Cần điền "Bạn là ai"') && prog.includes('nameInputRef.current?.scrollIntoView') && prog.includes('nameInputRef.current?.focus()'));
+check('xác nhận gọi onConfirmMember, giữ hàng xanh ở lọc Chưa', prog.includes('await onConfirmMember(member, name)') && prog.includes('justConfirmedIds.has(m.id)') && prog.includes("localStorage.setItem('gia_pha_xac_nhan_name_v1'"));
+check('App truyền onConfirmMember vào bảng Tiến độ', progJsx.includes('onConfirmMember={(member, byName) => store.confirmMember(member, byName)}'));
 check('danh sách chờ duyệt + nút Duyệt chỉ Admin', guarded('Chờ Admin duyệt xác nhận') && guarded('Duyệt Đã xác nhận'));
 check('danh sách tranh chấp chỉ Admin', guarded('Tranh chấp ({disputeList.length})'));
 check('hàm duyệt tự chặn khi không phải Admin', /const approve = async[^]*?if \(!isAdmin\) return;/.test(prog));
-check('Thành viên thấy lời copy link chi', prog.includes('data-tien-do-thanh-vien') && prog.includes('Bạn có thể copy link từng chi'));
+check('Thành viên thấy lời hiển thị danh sách chi', prog.includes('data-tien-do-thanh-vien') && prog.includes('Bấm "Hiển thị danh sách" ở từng chi'));
 const adminSection = prog.indexOf('{isAdmin && (\n          <>');
 const theoDoi = prog.indexOf('>Theo đời</h3>');
-check('Tổng hiện cho mọi người', prog.indexOf('Tổng: Đã xác nhận') < prog.indexOf('isAdmin &&'));
-check('Theo đời hiện cho mọi người (sau bảng chi, trước phần chỉ Admin)', theoDoi > prog.indexOf('</table>') && adminSection > theoDoi);
+check('Tổng hiện cho mọi người', prog.indexOf('Tổng: Đã xác nhận') > 0 && prog.indexOf('Tổng: Đã xác nhận') < prog.indexOf('{isAdmin ? ('));
+check('Theo đời hiện cho mọi người (sau phần chi, trước phần chỉ Admin)', theoDoi > prog.indexOf('Theo chi (đầu chi') && adminSection > theoDoi);
 
 // Đổi mật khẩu Admin: không cho trùng mật khẩu Thành viên (nếu trùng, nút
 // ĐĂNG NHẬP sẽ vào quyền Thành viên trước và Admin mất quyền).

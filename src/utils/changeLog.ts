@@ -123,6 +123,7 @@ export function changeSourceLabel(source: string): string {
 
 /** Giá trị hiển thị trong lịch sử: trống -> "(trống)", boolean '1'/'' -> Có/Không. */
 export function formatChangeValue(field: string, value: string | null | undefined): string {
+  if (field === 'hien_thi_in') return value === '1' || value === 'true' ? 'Có hiển thị' : 'Ẩn phả đồ + file in';
   if (field === 'chua_xac_minh') {
     return value === '1' || value === 'true' ? 'Có (chưa xác minh)' : 'Không';
   }

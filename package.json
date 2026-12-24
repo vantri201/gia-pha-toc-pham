@@ -1,7 +1,7 @@
 {
   "name": "gia-pha-tree",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.3.1",
   "type": "module",
   "description": "Ứng dụng gia phả dòng tộc (bản chia sẻ, dữ liệu mẫu)",
   "scripts": {

@@ -56,9 +56,9 @@ check('ảnh tư liệu thêm theo id', store.includes('setMedia((prev) => upser
 check('không còn thêm thẳng ...prev, ...resolvedAdded', !store.includes('[...prev, ...resolvedAdded]'));
 
 // 7. Nhãn "Năm mất" (HDT tự làm 15/12, đã gộp).
-const drawer = readFileSync('src/components/MemberDetailDrawer.tsx', 'utf8');
+const drawer = readFileSync('src/components/common/MemberDetailDrawer.tsx', 'utf8');
 check('chi tiết: Năm mất', drawer.includes('label="Năm mất"') && !drawer.includes('label="Ngày mất"'));
-check('trang xác nhận: Năm mất', readFileSync('src/components/ConfirmationPage.tsx', 'utf8').includes('Năm mất: </dt>'));
+check('trang xác nhận: Năm mất', readFileSync('src/components/common/ConfirmationPage.tsx', 'utf8').includes('Năm mất: </dt>'));
 check('cảnh báo đổi tên: Năm mất', readFileSync('src/utils/genealogyRules.ts', 'utf8').includes("['ngay_mat', 'Năm mất']"));
 
 // 8. API đổi mật khẩu (HDT tự làm 15/12, đã gộp): import có đuôi .js, export POST.

@@ -1,6 +1,6 @@
 // Lệnh 013 bản 2 (mục 5.7, 5.8): TOÀN BỘ chữ hướng dẫn trong app để ở đây.
 // Muốn sửa lời thì sửa file này, không cần đụng code màn hình.
-// Cách viết: câu ngắn, nói "bấm", không dùng chữ Mã, ID, đồng bộ, dữ liệu, click.
+// Cách viết: câu ngắn, nói "bấm", không dùng chữ Mã, mã người, đồng bộ, dữ liệu, click.
 
 export interface BuocHuongDan {
   tieuDe: string;
@@ -38,7 +38,7 @@ export const AI_DIEN_PHAN_NAO: BuocHuongDan[] = [
   },
   {
     tieuDe: 'Bước 2. Admin chia việc theo chi',
-    noiDung: 'Mở hàng "Chưa nối", lọc theo chi, bấm "Tải danh sách". Gửi cho từng trưởng chi kèm link xác nhận chi.',
+    noiDung: 'Mở Tiến độ xác nhận, chọn Tất cả/Đã/Chưa rồi bấm Hiển thị danh sách từng chi để giao việc cho trưởng chi.',
   },
   {
     tieuDe: 'Bước 3. Trưởng chi giao con cháu',
@@ -46,7 +46,7 @@ export const AI_DIEN_PHAN_NAO: BuocHuongDan[] = [
   },
   {
     tieuDe: 'Bước 4. Theo dõi tiến độ',
-    noiDung: 'Xem bảng xác nhận theo chi và hàng "Chưa nối" để biết chi mình còn thiếu ai.',
+    noiDung: 'Điền tên người xác nhận ở đầu bảng Tiến độ, bấm XÁC NHẬN màu cam một chạm. Xem danh sách từng chi và hàng "Chưa nối" để biết còn thiếu ai.',
   },
 ];
 
@@ -85,9 +85,11 @@ export const TRO_GIUP = {
   nhap_excel: {
     tieuDe: 'Nhập gia phả từ Excel',
     noiDung: [
-      'Bấm "Tải file mẫu", điền theo dòng ví dụ.',
-      'Mỗi người một dòng, có số thứ tự (STT). Cột "Bố" ghi STT của bố.',
-      'Không biết STT của bố thì ghi tên bố vào cột "Tên bố".',
+      'Bấm "Tải file mẫu", đọc sheet Huong_dan trong file trước.',
+      'Điền ô Đời bắt đầu nhánh (B1) trước: trưởng họ điền 1, trưởng chi điền đời đầu chi.',
+      'Chỉ điền cột vàng ở sheet Dien_gia_pha; cột xanh ID/Giới tính/Đời/Tên bố mẹ tự nhảy (Cụ Tổ/Con trai Nam, Con gái/Vợ/Con dâu Nữ). Ô đỏ khóa không điền. Mã bố/mẹ/chồng bấm chọn trong danh sách.',
+      'Vợ/con dâu để trống Mã bố và Mã mẹ; con trai/con gái để trống Mã chồng; Cụ Tổ để trống cả ba.',
+      'Cột Kiểm tra trống là đạt; có chữ thì sửa theo chữ đó rồi nhập lại.',
     ],
   },
   chon_bo: {

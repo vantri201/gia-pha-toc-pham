@@ -36,7 +36,7 @@ check('toBlob image/jpeg', gotType === 'image/jpeg');
 check('toBlob quality 0,98', gotQuality === 0.98);
 check('tên file .jpg', gotName.endsWith('.jpg'));
 
-const modal = readFileSync('src/components/PrintModal.tsx', 'utf8');
+const modal = readFileSync('src/components/print/PrintModal.tsx', 'utf8');
 check('2 file in .jpg', modal.includes('ban-in-gia-pha-120x240.jpg') && modal.includes('pha-do-truc-quan-120x240.jpg'));
 check('không còn file in .png', !modal.includes('120x240.png') && !modal.includes('ban-cuoi-${ymd}.png'));
 check('nhãn JPEG nét cao ~10MB', modal.includes('Xuất ảnh JPEG') && modal.includes('Tải ảnh JPEG') && modal.includes('~10MB'));

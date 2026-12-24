@@ -97,3 +97,88 @@
   font-weight: 600;
   font-display: swap;
 }
+
+/* Anh Hán 18/12/2026: ô tích "Hiển thị trên phả đồ và file in" —
+   chưa tích viền cam tươi + dấu X cam đỏ, tích xong xanh lá có dấu V (✓) trắng. */
+.hien-thi-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 2.5px solid #f97316;
+  border-radius: 6px;
+  background-color: #fff7ed;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin: 0;
+}
+.hien-thi-checkbox::before {
+  content: "✕";
+  color: #ea580c;
+  font-size: 0.8em;
+  font-weight: 900;
+  line-height: 1;
+  transform: scale(1);
+  transition: transform 120ms ease-in-out;
+}
+.hien-thi-checkbox:checked {
+  background-color: #16a34a;
+  border-color: #16a34a;
+}
+.hien-thi-checkbox:checked::before {
+  content: "✓";
+  color: #ffffff;
+  font-size: 0.95em;
+  transform: scale(1);
+}
+.hien-thi-checkbox:focus-visible {
+  outline: 3px solid #fdba74;
+  outline-offset: 2px;
+}
+.hien-thi-checkbox:checked:focus-visible { outline-color: #86efac; }
+.hien-thi-checkbox:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@font-face {
+  font-family: 'Sriracha';
+  src: url('/fonts/Sriracha-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+/* Cover châm ngôn đạo hiếu — anh Hán 19/12/2026: đỏ tươi ánh vàng kim,
+   câu châm ngôn thư pháp đen, chữ nút vàng kim. */
+.font-thu-phap {
+  font-family: 'Sriracha', 'Segoe Script', cursive;
+}
+/* Chữ tiêu đề như trên chiếu thư: Barlow Semi Condensed SemiBold,
+   cùng font vẽ tiêu đề cuộn thư bản in (posterDraw). */
+.font-chieu-thu {
+  font-family: 'Barlow Semi Condensed', 'Be Vietnam Pro', sans-serif;
+  font-weight: 600;
+  /* Viền đen quanh chữ vàng kim cho đỡ lóa trên nền đỏ (anh Hán 19/12/2026).
+     Dùng drop-shadow quanh nét chữ: -webkit-text-stroke và text-shadow đều
+     phủ/hiện xuyên qua chữ trong suốt làm mất lớp vàng kim (chữ thành đen). */
+  filter:
+    drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000)
+    drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000)
+    drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
+}
+.cover-do-vang-kim {
+  background:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgba(255, 215, 120, 0.55), rgba(255, 215, 120, 0) 60%),
+    radial-gradient(ellipse 70% 45% at 85% 110%, rgba(255, 180, 60, 0.35), rgba(255, 180, 60, 0) 65%),
+    linear-gradient(160deg, #ef2b2b 0%, #d81f26 38%, #b30f1a 72%, #8f0a14 100%);
+  border: 2px solid #e9c46a;
+  box-shadow: 0 24px 60px rgba(120, 10, 10, 0.45), inset 0 1px 0 rgba(255, 230, 160, 0.8), inset 0 0 42px rgba(255, 190, 70, 0.28);
+}
+.chu-vang-kim {
+  background: linear-gradient(180deg, #fff3b0 0%, #ffd94d 38%, #e8a91c 72%, #ffdf7e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.nut-vao-gia-pha {
+  background: linear-gradient(180deg, #7f0d16, #5f0810);
+  border: 1.5px solid #e9c46a;
+  box-shadow: 0 10px 26px rgba(80, 5, 10, 0.5), inset 0 1px 0 rgba(255, 230, 160, 0.55);
+}
+.nut-vao-gia-pha:hover { background: linear-gradient(180deg, #96121e, #6d0a13); }

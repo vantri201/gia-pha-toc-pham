@@ -47,7 +47,7 @@ check('ô bia còn trống', graveSlotProblem([anh('m', 'Ảnh mộ', '1')], 'bi
 check('đủ 2 ảnh thì báo', graveSlotProblem([anh('a', 'x', '1'), anh('b', 'y', '2'), anh('c', 'z', '3')], 'bia') !== '');
 
 // Form đề xuất: chỉ bỏ 5 mục ở form thành viên, khung Admin vẫn giữ.
-const proposal = readFileSync('src/components/ProposalModal.tsx', 'utf8');
+const proposal = readFileSync('src/components/modals/ProposalModal.tsx', 'utf8');
 const listStart = proposal.indexOf('const EDITABLE_PROFILE_FIELDS');
 const list = proposal.slice(listStart, proposal.indexOf('];', listStart));
 for (const k of ['nghe_nghiep', 'noi_cong_tac', 'hoc_vi', 'hoc_ham', 'giai_thuong']) {
@@ -58,7 +58,7 @@ for (const k of ['so_dien_thoai', 'dia_chi']) {
 }
 
 // Bấm tên trên cây: vùng no-pan không được return sớm (sẽ giữ cờ "vừa kéo").
-const canvas = readFileSync('src/components/OrgChartCanvas.tsx', 'utf8');
+const canvas = readFileSync('src/components/tree/OrgChartCanvas.tsx', 'utf8');
 check('không còn return sớm ở vùng no-pan', !/closest\('\[data-no-pan="true"\]'\)\) return;/.test(canvas));
 check('bấm thẻ tiêu thụ cờ kéo', /dragStateRef\.current\.moved = false;\s*\n\s*return;/.test(canvas));
 

@@ -26,7 +26,7 @@ for (let i = 0; i < nut.length - 1; i++) {
   check(`nút ${i + 1} đi qua form đề xuất (chờ Admin duyệt)`, /setProposalState\(/.test(sau));
 }
 check('ProposalModal nhận startWithAdd', /startWithAdd=\{proposalState\.startWithAdd === true\}/.test(app));
-const form = readFileSync('src/components/ProposalModal.tsx', 'utf8');
+const form = readFileSync('src/components/modals/ProposalModal.tsx', 'utf8');
 check('form có 3 cách thêm', ['Thêm con mới', 'Thêm vợ', 'Thêm con dâu chưa rõ chồng'].every((t) => form.includes(t)));
 check('form mở ở bước chọn cách thêm', /setAddChooser\(startWithAdd\)/.test(form));
 
