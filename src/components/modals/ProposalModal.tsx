@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowLeft, CheckCircle2, Lock, Search, Send, UserPlus, X } from 'lucide-react';
+import { HusbandProfileFields } from '../common/HusbandProfileFields';
 import { PasswordInput } from '../common/PasswordInput';
 import { UpdateGuide } from './UpdateGuide';
 import { HelpButton } from './Guide';
@@ -51,11 +52,14 @@ interface ProposalModalProps {
   hidePrivateFields?: boolean;
   /** Chỉ sửa hồ sơ hiện tại (ẩn tab thêm con/vợ). */
   editOnly?: boolean;
+  husbandOnly?: boolean;
   /** Điền sẵn tên người gửi (tên tự khai ở trang xác nhận). */
   initialSenderName?: string;
   /** Ghi chú điền sẵn (vd quan hệ tự khai ở trang xác nhận). */
   initialNote?: string;
 }
+
+const HUSBAND_ONLY_FIELDS: CsvColumnKey[] = ['thong_tin_chong'];
 
 const EDITABLE_PROFILE_FIELDS: CsvColumnKey[] = [
   'ho_ten',
@@ -97,6 +101,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
   requestTypeOverride,
   hidePrivateFields = false,
   editOnly = false,
+  husbandOnly = false,
   initialSenderName,
   initialNote,
 }) => {
@@ -259,8 +264,8 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
     );
   }, [pendingRequests, activeMember]);
 
-  const editableFields = hidePrivateFields
-    ? EDITABLE_PROFILE_FIELDS.filter((c) => c !== 'so_dien_thoai' && c !== 'dia_chi')
+  const editableFields = husbandOnly ? HUSBAND_ONLY_FIELDS : hidePrivateFields
+    ? EDITABLE_PROFILE_FIELDS.filter((c) => c !== 'so_dien_thoai' && c !== 'dia_chi' && c !== 'thong_tin_chong')
     : EDITABLE_PROFILE_FIELDS;
 
   // Compute field-level delta in real-time
@@ -454,7 +459,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         <div className="px-5 py-4 bg-gradient-to-r from-red-900 to-red-800 text-white flex items-center justify-between">
           <div>
             <h2 className="text-base sm:text-lg font-bold">
-              Gửi Đề Xuất Cập Nhật Thông Tin Gia Phả
+              {husbandOnly ? (activeMember?.thong_tin_chong?.trim() ? 'Sửa thông tin chồng' : 'Thêm chồng') : 'Gửi Đề Xuất Cập Nhật Thông Tin Gia Phả'}
             </h2>
             <p className="text-xs text-red-100/90">
               {step === 'form' && activeMember ? (
@@ -765,7 +770,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
             {/* Banner đối tượng: chống nhầm chồng/vợ trong cùng ô gia đình */}
             <div className="p-3.5 rounded-xl bg-red-900 text-white">
               <div className="text-[11px] font-bold uppercase tracking-wider text-red-200">
-                {mode === 'edit'
+                {husbandOnly ? 'Thông tin chồng của' : mode === 'edit'
                   ? 'Đang sửa hồ sơ của'
                   : mode === 'add_child'
                     ? 'Thêm con cho'
@@ -891,9 +896,9 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
             <div className="bg-white rounded-xl border border-stone-200 p-3.5 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-red-900 uppercase tracking-wider text-[11px]">
-                  2. Nội dung thông tin {mode === 'edit' ? 'chỉnh sửa' : 'thành viên mới'}
+                  2. Nội dung thông tin {husbandOnly ? 'chồng' : mode === 'edit' ? 'chỉnh sửa' : 'thành viên mới'}
                 </span>
-                {mode === 'edit' && (
+                {mode === 'edit' && !husbandOnly && (
                   <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
                     Đã sửa {deltaFieldCount} trường
                   </span>
@@ -963,7 +968,17 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                   giữ thứ tự Năm sinh, Năm mất, Ngày giỗ. Chỉ đổi chỗ hiện, không đổi dữ liệu. */}
               <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-flow-row-dense gap-3">
                 {editableFields.map((col) => {
-                  if (col === 'thong_tin_chong' && draft.vai_tro !== 'con_gai') return null;
+                  if (col === 'thong_tin_chong') {
+                    if (draft.vai_tro !== 'con_gai') return null;
+                    return (
+                      <HusbandProfileFields
+                        key={activeMember.id + ':' + mode}
+                        initialValue={String(draft.thong_tin_chong ?? '')}
+                        onChange={(value) => setDraft((prev) => ({ ...prev, thong_tin_chong: value }))}
+                        dedicated={husbandOnly}
+                      />
+                    );
+                  }
                   // Lệnh 025: người đã mất không nhập SĐT, địa chỉ cư trú.
                   if (isContactField(col) && !showsContactInfo(draft as { trang_thai?: string })) return null;
 
