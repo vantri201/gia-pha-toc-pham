@@ -51,8 +51,8 @@ interface Props {
   onClose: () => void;
   onNavigateToMember: (m: Member) => void;
   onFocusSubtree: (id: string) => void;
-  onOpenProposalModal: (member: Member, mode?: 'edit' | 'add_child' | 'add_spouse') => void;
-  onOpenDirectAdminEdit: (member: Member) => void;
+  onOpenProposalModal: (member: Member, mode?: 'edit' | 'add_child' | 'add_spouse', husbandOnly?: boolean) => void;
+  onOpenDirectAdminEdit: (member: Member, husbandOnly?: boolean) => void;
   onOpenKinshipFromMember: (member: Member) => void;
   /** Nhật ký sửa: đọc lịch sử của người này + Admin khôi phục giá trị cũ. */
   fetchMemberChanges?: (memberId: string) => Promise<MemberChangesResult>;
@@ -926,6 +926,20 @@ export function MemberDetailDrawer({
                 <UserPlus className="w-3.5 h-3.5" /> Thêm con
               </button>
             )}
+            {role !== 'guest' && showsHusbandInfo(member) && (
+              <button
+                type="button"
+                className="px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-sm font-bold flex items-center gap-1 cursor-pointer"
+                onClick={() =>
+                  role === 'admin'
+                    ? onOpenDirectAdminEdit(member, true)
+                    : onOpenProposalModal(member, 'edit', true)
+                }
+              >
+                <HeartHandshake className="w-3.5 h-3.5" />
+                {member.thong_tin_chong?.trim() ? 'Sửa thông tin chồng' : 'Thêm chồng'}
+              </button>
+            )}
             {member.vai_tro === 'xuat_dinh' && (
               <button
                 type="button"
@@ -1000,7 +1014,7 @@ function InfoItem({ icon, label, value }: { icon?: React.ReactNode; label: strin
     <div className="flex gap-2">
       {icon && <span className="text-stone-400 shrink-0 mt-0.5">{icon}</span>}
       <span className="text-stone-500 shrink-0">{label}:</span>
-      <span className="font-medium text-stone-900 break-words min-w-0">{value}</span>
+      <span className="font-medium text-stone-900 whitespace-pre-wrap break-words min-w-0">{value}</span>
     </div>
   );
 }
