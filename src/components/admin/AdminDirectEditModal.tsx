@@ -1,3 +1,4 @@
+import { HusbandProfileFields } from '../common/HusbandProfileFields';
 import { HelpButton } from '../modals/Guide';
 import { TRO_GIUP_THEO_O } from '../../content/huongDan';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -27,6 +28,7 @@ interface AdminDirectEditModalProps {
   member: Member | null;
   allMembers: Member[];
   isNew?: boolean;
+  husbandOnly?: boolean;
   editorName: string;
   onEditorNameChange: (name: string) => void;
   onSave: (
@@ -48,6 +50,7 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
   member,
   allMembers,
   isNew = false,
+  husbandOnly = false,
   editorName,
   onEditorNameChange,
   onSave,
@@ -144,6 +147,16 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
   const renderField = (col: CsvColumnKey) => {
               // Lệnh 025: nhà chồng chỉ hiện khi đang là con gái.
               if (col === 'thong_tin_chong' && !showsHusbandInfo(draft)) return null;
+              if (col === 'thong_tin_chong') {
+                return (
+                  <HusbandProfileFields
+                    key={draft.id + ':husband'}
+                    initialValue={draft.thong_tin_chong}
+                    onChange={(value) => setDraft((prev) => prev && { ...prev, thong_tin_chong: value })}
+                    dedicated={husbandOnly}
+                  />
+                );
+              }
               // Lệnh 025: SĐT, địa chỉ chỉ cho người còn sống.
               if (isContactField(col) && !showsContactInfo(draft)) return null;
               const label = FIELD_LABELS[col];
@@ -415,7 +428,7 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
         <div className="px-5 py-3.5 bg-gradient-to-r from-stone-900 to-red-900 text-white flex items-center justify-between">
           <div>
             <h2 className="text-base font-bold">
-              {isNew ? '➕ Thêm Thành Viên Mới (Admin)' : `🛠️ Admin Sửa Trực Tiếp: ${draft.ho_ten}`}
+              {husbandOnly ? (member?.thong_tin_chong?.trim() ? 'Sửa thông tin chồng' : 'Thêm chồng') : isNew ? '➕ Thêm Thành Viên Mới (Admin)' : `🛠️ Admin Sửa Trực Tiếp: ${draft.ho_ten}`}
             </h2>
             <p className="text-xs text-amber-200/90">
               Chỉnh sửa đầy đủ thông tin • Có nút Hoàn tác
@@ -434,7 +447,7 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
           {!isNew && member && (
             <div className="p-3.5 rounded-xl bg-red-900 text-white">
               <div className="text-[11px] font-bold uppercase tracking-wider text-red-200">
-                Đang sửa hồ sơ của
+                {husbandOnly ? 'Thông tin chồng của' : 'Đang sửa hồ sơ của'}
               </div>
               <div className="text-lg font-extrabold leading-tight">{member.ho_ten}</div>
               <div className="text-xs text-red-100">
@@ -462,9 +475,9 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
             onReasonsChange={setBypassReasons}
           />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {TIER1_COLUMNS.map((col) => renderField(col))}
+            {husbandOnly ? renderField('thong_tin_chong') : TIER1_COLUMNS.map(renderField)}
           </div>
-          {sameName.length > 0 ? (
+          {!husbandOnly && sameName.length > 0 ? (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[13px] text-amber-900">
               <b>Đời {draft.doi} đã có {sameName.length} người cùng tên.</b> Kiểm tra có phải nhập trùng không:
               <ul className="list-disc ml-5 mt-1">
@@ -478,14 +491,14 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
               Nếu là 2 người khác nhau, điền thêm biệt danh hoặc năm sinh để con cháu dễ phân biệt.
             </div>
           ) : null}
-          <details className="rounded-xl border border-stone-200 bg-white/60 p-3">
+          {!husbandOnly && <details className="rounded-xl border border-stone-200 bg-white/60 p-3">
             <summary className="font-bold text-stone-800 cursor-pointer text-[13px]">
               Thông tin thêm (nghề nghiệp, học vị, liên hệ, nơi an táng, ghi chú…)
             </summary>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
               {TIER2_COLUMNS.map((col) => renderField(col))}
             </div>
-          </details>
+          </details>}
 
           {rootBlocked && member && (
             <div className="p-3.5 rounded-xl bg-red-50 border-2 border-red-600 text-red-900 font-bold text-sm">
@@ -521,7 +534,7 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
           )}
 
           <div className="pt-3 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2">
-            {!isNew && onDelete ? (
+            {!husbandOnly && !isNew && onDelete ? (
               confirmDelete ? (
                 <div className="flex items-center gap-2">
                   <span className="text-rose-800 font-bold">Xác nhận xóa thẻ này?</span>
